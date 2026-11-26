@@ -1,0 +1,8 @@
+modelo,mAP50_pt,mAP50_trt_fp32,dif,ok
+student_base_s0,0.51466,0.51492,-0.00026,True
+student_base_s1,0.51753,0.51748,5e-05,True
+student_base_s2,0.51774,0.5177,4e-05,True
+student_kd_s0,0.52455,0.52443,0.00012,True
+student_kd_s1,0.50793,0.50791,2e-05,True
+student_kd_s2,0.50717,0.50708,9e-05,True
+teacher_s0,0.55265,0.55265,0.0,True

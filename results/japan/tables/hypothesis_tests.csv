@@ -1,0 +1,11 @@
+hipotesis,pregunta,objetivo,tipo,contraste,estadistico,D_obs,IC_inf,IC_sup,nivel_IC,p_crudo,p_holm,decision,signos_por_semilla,D_por_semilla,antes
+H1,P1,OE1,exploratoria,bilateral,"mAP50 KD − mAP50 base, FP32",-0.00356,-0.0129,0.00696,0.95,,,"exploratoria: solo IC, sin valor p",1/3 semillas positivas,s0: +0.0095; s1: -0.0096; s2: -0.0106,
+H2a,P2,OE2,exploratoria,bilateral,"mAP50 KD − mAP50 base, PTQ INT8",0.00067,-0.0095,0.01072,0.95,,,"exploratoria: solo IC, sin valor p",1/3 semillas positivas,s0: +0.0032; s1: -0.0003; s2: -0.0009,
+H2b,P2,OE2,exploratoria,bilateral,"mAP50 KD − mAP50 base, QAT INT8",0.00237,-0.00743,0.01316,0.95,,,"exploratoria: solo IC, sin valor p",2/3 semillas positivas,s0: +0.0146; s1: -0.0076; s2: +0.0001,
+H3a,P3,OE2,confirmatoria,bilateral,"dmAP50 base − dmAP50 KD, PTQ INT8",0.00423,-0.00277,0.01024,0.95,0.22977,0.56643,no rechaza H0,2/3 semillas positivas,s0: -0.0063; s1: +0.0093; s2: +0.0097,H1a
+H3b,P3,OE2,confirmatoria,bilateral,"dmAP50 base − dmAP50 KD, QAT INT8",0.00593,-0.00146,0.0129,0.95,0.0969,0.38761,no rechaza H0,3/3 semillas positivas,s0: +0.0050; s1: +0.0020; s2: +0.0107,H1b
+H4a,P4,OE3,confirmatoria,bilateral,"ECE base − ECE KD, PTQ INT8",-0.02492,-0.0347,-0.0138,0.95,0.001,0.005,rechaza H0,1/3 semillas positivas,s0: +0.0135; s1: -0.0487; s2: -0.0396,H2a
+H4b,P4,OE3,confirmatoria,bilateral,"ECE base − ECE KD, QAT INT8",0.00268,-0.00594,0.01534,0.95,0.65534,0.65534,no rechaza H0,2/3 semillas positivas,s0: -0.0156; s1: +0.0183; s2: +0.0053,H2b
+H4c,P4,OE3,exploratoria,bilateral,"ΔECE base − ΔECE KD, PTQ INT8",-0.0249,-0.03424,-0.01465,0.95,,,"exploratoria: solo IC, sin valor p",1/3 semillas positivas,s0: +0.0260; s1: -0.0677; s2: -0.0330,
+H4d,P4,OE3,exploratoria,bilateral,"ΔECE base − ΔECE KD, QAT INT8",0.00271,-0.00607,0.01356,0.95,,,"exploratoria: solo IC, sin valor p",1/3 semillas positivas,s0: -0.0031; s1: -0.0007; s2: +0.0119,
+H5,P5,OE4,confirmatoria,no_inferioridad,mAP50 (KD + PTQ INT8) − mAP50 (base + QAT INT8),-0.00488,-0.01436,0.00418,0.9,0.18881,0.56643,no rechaza H0: no se demuestra la no inferioridad (límite inferior del IC 90 % ≤ −δ),2/3 semillas con D > −δ,s0: -0.0109; s1: -0.0017; s2: -0.0020,H3

@@ -29,6 +29,7 @@ CORRIDAS = [
     ("J3 — Alumnos base (Japón)", "student_base_s0..s2", "runs/japan/students/student_base_s*"),
     ("J4b — Piloto de λ (Japón)", "pilot_kd_l{0.5,1.0,2.0}_s0", "runs/japan/pilot/pilot_kd_*"),
     ("J4c — Alumnos KD (Japón)", "student_kd_s0..s2", "runs/japan/students/student_kd_s*"),
+    ("J5b — QAT (Japón)", "qat_{base,kd}_s0..s2 (ajuste fino)", "runs/japan/qat/qat_*"),
 ]
 
 # Sin results.csv: estimaciones a partir de LOG.md
@@ -65,17 +66,20 @@ def main() -> None:
         if n:
             filas.append({"fase": fase, "concepto": concepto, "corridas": n, "horas_gpu": round(h, 2),
                           "fuente": f"medido ({patron}/results.csv)"})
-    exp = resolver_ruta("results/tables/exports.csv")
-    if exp.exists():
+    for pre, sufijo, tabla in (("", "", "results/tables/exports.csv"),
+                               ("J", " (Japón)", "results/japan/tables/exports.csv")):
+        exp = resolver_ruta(tabla)
+        if not exp.exists():
+            continue
         with open(exp, encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh))
         for etiqueta, sel in (("5 — Exportación PTQ", lambda r: r["precision"] in ("fp32", "fp16", "int8")),
                               ("5b — Exportación QAT y control", lambda r: r["precision"] in ("mopt_int8", "qat_int8"))):
             s = [r for r in rows if sel(r)]
             if s:
-                filas.append({"fase": etiqueta, "concepto": f"{len(s)} exportaciones", "corridas": len(s),
+                filas.append({"fase": pre + etiqueta + sufijo, "concepto": f"{len(s)} exportaciones", "corridas": len(s),
                               "horas_gpu": round(sum(float(r["segundos"]) for r in s) / 3600, 2),
-                              "fuente": "medido (results/tables/exports.csv)"})
+                              "fuente": f"medido ({tabla})"})
     for fase, concepto, h, origen in ESTIMADOS:
         filas.append({"fase": fase, "concepto": concepto, "corridas": "", "horas_gpu": h, "fuente": f"estimado ({origen})"})
     total = round(sum(float(f["horas_gpu"]) for f in filas), 1)

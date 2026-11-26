@@ -377,15 +377,17 @@ proyecto/
 - [x] Fase 8 — Eficiencia (2026-10-22, India: `results/tables/efficiency.csv`; reloj GPU fijado en 2505 MHz con `scripts/benchmark.ps1`)
 - [x] Fase 9 — Tablas y figuras (2026-10-31, India: `python -m src.report.paper_tables` → `results/tables/paper/`; columnas JP en J9)
 - [x] J1 — Datos Japón (2026-10-18; auditoría en `results/japan/tables/data_audit.csv`)
+- [x] Exploratorio D4 India: sensibilidad a la calibración (2026-11-25; semillas 43 y 44; ΔmAP@0.5 varía hasta 0.007;
+  `results/tables/sensibilidad_calibracion.csv`)
 - Réplica Japón (D9; decisiones confirmadas 2026-10-18). Todos los comandos con `--dataset japan`:
   - [x] J2 — Maestro YOLO11m (2026-10-20; best.pt época 81, val mAP@0.5 0.571 / mAP@0.5:0.95 0.277)
   - [x] J3 — Alumnos base s0–s2 (2026-10-21; val mAP@0.5 0.5529 ± 0.0012; maestro +1.8 puntos)
   - [x] J4a — Humo y verificación KD con el maestro de Japón (2026-10-31, TODO OK): `--kd on --seed 0 --humo --dataset japan` + `check_kd`
   - [x] J4b — Piloto λ (2026-10-31; λ = 1.0, val mAP@0.5:0.95 0.2500): `bash scripts/pilot_lambda.sh japan` (~4 h) → fijar λ en `configs/japan/kd.yaml`
-  - [ ] J4c — Alumnos KD s0–s2: `for s in 0 1 2; do bash scripts/train_student.sh --kd on --seed $s --dataset japan; done` (~26 h)
-  - [ ] J5 — PTQ: `bash scripts/export_all.sh --dataset japan` (~2 h)
-  - [ ] J5b — QAT: `bash scripts/qat.sh --dataset japan` (~7–9 h)
-  - [ ] J6 — Evaluación en test: `bash scripts/evaluate.sh --dataset japan`
-  - [ ] J7 — Estadística D7 (familia y Holm propios de Japón)
-  - [ ] J8 — Eficiencia D8, solo como verificación frente a India (al final, sin prioridad; ver D9): `powershell -ExecutionPolicy Bypass -File scripts\benchmark.ps1 --dataset japan` (PowerShell como administrador)
-  - [ ] J9 — Tablas y figuras comparando India y Japón: volver a ejecutar `python -m src.report.paper_tables`
+  - [x] J4c — Alumnos KD s0–s2 (2026-11-25; 8.6–8.9 h c/u; check_kd OK; val mAP@0.5 0.5510 ± 0.0039, base 0.5529 ± 0.0012)
+  - [x] J5 — PTQ (2026-11-25; 33 exportaciones, ~1.3 h; 64.8–68.0 % de capas de cómputo INT8; hashes OK)
+  - [x] J5b — QAT (2026-11-25; 6 controles ModelOpt PTQ + 6 QAT; ajuste 1.5–1.7 h c/u; 40–43 % de cómputo INT8; hashes OK)
+  - [x] J6 — Evaluación en test (2026-11-25; 52 evaluaciones; consistencia OK; alerta: OV INT8 > FP32 en KD s1 y s2, por D40)
+  - [x] J7 — Estadística (2026-11-26; Japón: solo H4a rechaza H0, en contra de la KD (ECE PTQ, 1/3 semillas); `results/japan/tables/hypothesis_tests.csv`)
+  - [x] J8 — Eficiencia, verificación (2026-11-26; latencia media por motor y precisión < 6 % de diferencia con India; TRT ≤ 2 %)
+  - [x] J9 — Tablas y figuras India + Japón (2026-11-26; `results/tables/paper/`; ningún contraste se replica entre datasets)

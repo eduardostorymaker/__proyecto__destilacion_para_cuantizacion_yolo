@@ -1,0 +1,46 @@
+modelo,formato,precision,ruta,MB,segundos,calibracion
+student_base_s0,tensorrt,fp32,runs/japan/exports/student_base_s0_tensorrt_fp32/best.engine,12.81,85.1,
+student_base_s0,tensorrt,fp16,runs/japan/exports/student_base_s0_tensorrt_fp16/best.engine,7.37,217.3,
+student_base_s0,tensorrt,int8,runs/japan/exports/student_base_s0_tensorrt_int8/best.engine,4.55,336.1,[34m[1mTensorRT:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_base_s0,openvino,fp32,runs/japan/exports/student_base_s0_openvino_fp32/best_openvino_model,10.24,1.7,
+student_base_s0,openvino,int8,runs/japan/exports/student_base_s0_openvino_int8/best_int8_openvino_model,3.23,27.2,[34m[1mOpenVINO:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_base_s1,tensorrt,fp32,runs/japan/exports/student_base_s1_tensorrt_fp32/best.engine,12.86,82.4,
+student_base_s1,tensorrt,fp16,runs/japan/exports/student_base_s1_tensorrt_fp16/best.engine,7.53,219.3,
+student_base_s1,tensorrt,int8,runs/japan/exports/student_base_s1_tensorrt_int8/best.engine,4.54,345.4,[34m[1mTensorRT:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_base_s1,openvino,fp32,runs/japan/exports/student_base_s1_openvino_fp32/best_openvino_model,10.24,1.7,
+student_base_s1,openvino,int8,runs/japan/exports/student_base_s1_openvino_int8/best_int8_openvino_model,3.23,28.0,[34m[1mOpenVINO:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_base_s2,tensorrt,fp32,runs/japan/exports/student_base_s2_tensorrt_fp32/best.engine,12.84,80.9,
+student_base_s2,tensorrt,fp16,runs/japan/exports/student_base_s2_tensorrt_fp16/best.engine,7.4,215.7,
+student_base_s2,tensorrt,int8,runs/japan/exports/student_base_s2_tensorrt_int8/best.engine,4.51,345.2,[34m[1mTensorRT:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_base_s2,openvino,fp32,runs/japan/exports/student_base_s2_openvino_fp32/best_openvino_model,10.24,1.7,
+student_base_s2,openvino,int8,runs/japan/exports/student_base_s2_openvino_int8/best_int8_openvino_model,3.23,28.1,[34m[1mOpenVINO:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_kd_s0,tensorrt,fp32,runs/japan/exports/student_kd_s0_tensorrt_fp32/best.engine,12.87,81.6,
+student_kd_s0,tensorrt,fp16,runs/japan/exports/student_kd_s0_tensorrt_fp16/best.engine,7.4,214.5,
+student_kd_s0,tensorrt,int8,runs/japan/exports/student_kd_s0_tensorrt_int8/best.engine,4.5,345.5,[34m[1mTensorRT:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_kd_s0,openvino,fp32,runs/japan/exports/student_kd_s0_openvino_fp32/best_openvino_model,10.24,1.6,
+student_kd_s0,openvino,int8,runs/japan/exports/student_kd_s0_openvino_int8/best_int8_openvino_model,3.23,27.3,[34m[1mOpenVINO:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_kd_s1,tensorrt,fp32,runs/japan/exports/student_kd_s1_tensorrt_fp32/best.engine,12.89,82.9,
+student_kd_s1,tensorrt,fp16,runs/japan/exports/student_kd_s1_tensorrt_fp16/best.engine,7.62,221.0,
+student_kd_s1,tensorrt,int8,runs/japan/exports/student_kd_s1_tensorrt_int8/best.engine,4.5,337.9,[34m[1mTensorRT:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_kd_s1,openvino,fp32,runs/japan/exports/student_kd_s1_openvino_fp32/best_openvino_model,10.24,1.6,
+student_kd_s1,openvino,int8,runs/japan/exports/student_kd_s1_openvino_int8/best_int8_openvino_model,3.23,27.2,[34m[1mOpenVINO:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_kd_s2,tensorrt,fp32,runs/japan/exports/student_kd_s2_tensorrt_fp32/best.engine,12.85,80.0,
+student_kd_s2,tensorrt,fp16,runs/japan/exports/student_kd_s2_tensorrt_fp16/best.engine,7.63,221.8,
+student_kd_s2,tensorrt,int8,runs/japan/exports/student_kd_s2_tensorrt_int8/best.engine,4.47,343.4,[34m[1mTensorRT:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_kd_s2,openvino,fp32,runs/japan/exports/student_kd_s2_openvino_fp32/best_openvino_model,10.24,1.8,
+student_kd_s2,openvino,int8,runs/japan/exports/student_kd_s2_openvino_int8/best_int8_openvino_model,3.23,27.6,[34m[1mOpenVINO:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+teacher_s0,tensorrt,fp32,runs/japan/exports/teacher_s0_tensorrt_fp32/best.engine,90.16,91.4,
+teacher_s0,tensorrt,fp16,runs/japan/exports/teacher_s0_tensorrt_fp16/best.engine,41.6,246.4,
+teacher_s0,tensorrt,int8,runs/japan/exports/teacher_s0_tensorrt_int8/best.engine,21.95,420.5,[34m[1mTensorRT:[0m collecting INT8 calibration images from 'data=/mnt/d/1-Personal/5-Studies/MaestriaIA/S2/Vision de computadora/proyecto_yolo/Codigo/configs/japan/calib.yaml'
+student_base_s0,tensorrt,mopt_int8,runs/japan/exports/student_base_s0_tensorrt_mopt_int8/best.engine,4.78,233.4,"ModelOpt max, configs/japan/calib.yaml"
+student_base_s0,tensorrt,qat_int8,runs/japan/exports/student_base_s0_tensorrt_qat_int8/best.engine,4.5,211.3,"ModelOpt max + QAT, configs/japan/calib.yaml"
+student_base_s1,tensorrt,mopt_int8,runs/japan/exports/student_base_s1_tensorrt_mopt_int8/best.engine,4.71,205.6,"ModelOpt max, configs/japan/calib.yaml"
+student_base_s1,tensorrt,qat_int8,runs/japan/exports/student_base_s1_tensorrt_qat_int8/best.engine,4.42,221.8,"ModelOpt max + QAT, configs/japan/calib.yaml"
+student_base_s2,tensorrt,mopt_int8,runs/japan/exports/student_base_s2_tensorrt_mopt_int8/best.engine,4.6,206.6,"ModelOpt max, configs/japan/calib.yaml"
+student_base_s2,tensorrt,qat_int8,runs/japan/exports/student_base_s2_tensorrt_qat_int8/best.engine,4.68,217.9,"ModelOpt max + QAT, configs/japan/calib.yaml"
+student_kd_s0,tensorrt,mopt_int8,runs/japan/exports/student_kd_s0_tensorrt_mopt_int8/best.engine,4.61,213.3,"ModelOpt max, configs/japan/calib.yaml"
+student_kd_s0,tensorrt,qat_int8,runs/japan/exports/student_kd_s0_tensorrt_qat_int8/best.engine,4.51,220.3,"ModelOpt max + QAT, configs/japan/calib.yaml"
+student_kd_s1,tensorrt,mopt_int8,runs/japan/exports/student_kd_s1_tensorrt_mopt_int8/best.engine,4.62,222.6,"ModelOpt max, configs/japan/calib.yaml"
+student_kd_s1,tensorrt,qat_int8,runs/japan/exports/student_kd_s1_tensorrt_qat_int8/best.engine,4.64,225.9,"ModelOpt max + QAT, configs/japan/calib.yaml"
+student_kd_s2,tensorrt,mopt_int8,runs/japan/exports/student_kd_s2_tensorrt_mopt_int8/best.engine,4.69,216.5,"ModelOpt max, configs/japan/calib.yaml"
+student_kd_s2,tensorrt,qat_int8,runs/japan/exports/student_kd_s2_tensorrt_qat_int8/best.engine,4.48,218.7,"ModelOpt max + QAT, configs/japan/calib.yaml"

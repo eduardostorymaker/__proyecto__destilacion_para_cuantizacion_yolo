@@ -1,0 +1,10 @@
+# Generado por src/quant/sensibilidad_calib.py — no editar a mano.
+# Calibración INT8 alternativa (semilla 43): 500 imágenes del split TRAIN.
+path: /home/storyman/datasets/rdd2022_india_yolo
+train: calib_s43.txt
+val: calib_s43.txt
+names:
+  0: D00
+  1: D10
+  2: D20
+  3: D40

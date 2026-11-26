@@ -1012,3 +1012,196 @@ Latencia de inferencia (mediana; media ± d.e. de 3 semillas) y FPS = 1000 / lat
   (`results/figures/detecciones_paper.{png,pdf}`, generada por `src.report.figura_detecciones`, sección
   `detecciones.paper` de `configs/report.yaml`) con 3 imágenes de prueba (exactitud alta, media y baja) × verdad de
   terreno, base y destilado con PTQ y con QAT INT8 (15 paneles). Se cita desde Resultados V-B.
+
+## 2026-11-25 — J4c: alumnos KD de Japón (seeds 0, 1, 2; λ = 1.0, τ = 1.0)
+
+- `for s in 0 1 2; do bash scripts/train_student.sh --kd on --seed $s --dataset japan; done` (lanzado por el usuario
+  el 2026-11-23) → `runs/japan/students/student_kd_s{0,1,2}`. 300 épocas cada uno, 8.55 / 8.66 / 8.92 h (estimado
+  ~8.9 h), sin NaN, sin reanudaciones. best.pt (fitness = mAP@0.5:0.95 de val por época): épocas 165, 169 y 101; en
+  las últimas 50 épocas la mAP@0.5:0.95 de val baja levemente (−0.005 a −0.006), como en los alumnos base.
+- L_CWD: 1.37–1.38 (época 1) → 0.41 (época 50) → 0.36 (época 200) → 0.34 (época 300) en las 3 semillas; al final
+  λ·L_CWD ≈ 10.4–10.8 % de L_det (India: 11.4 %).
+- `python -m src.train.check_kd` (KD frente al base de la misma semilla): **TODO OK** en las 3. L_CWD finita y
+  decreciente; best.pt KD con 499 tensores, iguales en claves y formas al base (sin adaptadores ni maestro); ONNX de
+  2 624 974 parámetros en ambos.
+- Revalidación en VALIDACIÓN (imgsz 640, batch 8, conf 0.001, iou 0.7; mismo procedimiento que J3, cuyos valores de
+  los alumnos base y del maestro se reprodujeron exactamente):
+
+| Modelo | mAP@0.5 | mAP@0.5:0.95 | D00 | D10 | D20 | D40 | mAP@0.5 sin D10 | mAP@0.5:0.95 sin D10 |
+|---|---|---|---|---|---|---|---|---|
+| Maestro YOLO11m | 0.5711 | 0.2765 | 0.5515 | 0.4418 | 0.7077 | 0.5833 | 0.6142 | 0.3093 |
+| kd_s0 | 0.5555 | 0.2666 | 0.5103 | 0.4274 | 0.6986 | 0.5858 | 0.5982 | 0.2988 |
+| kd_s1 | 0.5489 | 0.2595 | 0.5106 | 0.4339 | 0.6953 | 0.5557 | 0.5872 | 0.2889 |
+| kd_s2 | 0.5488 | 0.2615 | 0.5143 | 0.4231 | 0.7019 | 0.5558 | 0.5907 | 0.2932 |
+
+| Métrica (val, media ± d.e.) | Alumnos base | Alumnos KD | KD − base | KD − base por semilla (s0, s1, s2) |
+|---|---|---|---|---|
+| mAP@0.5 | 0.5529 ± 0.0012 | 0.5510 ± 0.0039 | −0.0019 | +0.001, −0.003, −0.004 |
+| mAP@0.5:0.95 | 0.2624 ± 0.0009 | 0.2625 ± 0.0036 | +0.0002 | +0.003, −0.002, −0.000 |
+| AP@0.5 D40 | 0.5697 ± 0.0023 | 0.5657 ± 0.0174 | −0.0039 | +0.014, −0.011, −0.015 |
+| mAP@0.5 sin D10 | 0.5949 ± 0.0018 | 0.5920 ± 0.0056 | −0.0028 | +0.003, −0.009, −0.002 |
+| mAP@0.5:0.95 sin D10 | 0.2939 ± 0.0014 | 0.2936 ± 0.0049 | −0.0002 | +0.004, −0.005, +0.001 |
+
+- Lectura (descriptiva, en val; no es un contraste del paper): en Japón la KD **no mejora** al alumno en FP32
+  (diferencias de ±0.003, del orden del ruido entre semillas) y, a diferencia de India, **no reduce la variabilidad**:
+  la d.e. del KD es mayor que la del base (mAP@0.5:0.95 0.0036 frente a 0.0009), aunque ambas son pequeñas. Ningún
+  alumno KD alcanza al maestro (−1.4 a −2.2 puntos de mAP@0.5). Esto ya se anticipaba (los alumnos base de Japón eran
+  muy estables) y no cambia el protocolo: el test de Japón sigue sin mirarse hasta J6.
+- **Resultado: J4c completada.** Siguiente: J5 (PTQ, `bash scripts/export_all.sh --dataset japan`) y J5b (QAT).
+
+## 2026-11-25 — Exploratorio D4: sensibilidad de la PTQ INT8 al conjunto de calibración (India)
+
+- Planificado en D4 (después de la Fase 6). `python -m src.quant.sensibilidad_calib` (config
+  `configs/sensibilidad_calib.yaml`). Dos conjuntos nuevos de 500 imágenes de TRAIN, semillas 43 y 44, con la misma
+  regla que `prepare_dataset.py` (estratificación iterativa por clase + fondo, ajuste a 500 con fondo); antes se
+  comprobó que la regla con la semilla 42 reproduce exactamente `data/splits/calib.txt`. Listas en
+  `data/splits/calib_s{43,44}.txt` y `configs/calib_s{43,44}.yaml`. Solapamiento con el original: 51 y 47 imágenes.
+- base_s0 y kd_s0 recalibrados en TensorRT INT8 (implícita, MinMax) y OpenVINO INT8 (NNCF), mismo exportador y
+  parámetros que la Fase 5 → `runs/exports_calib/` (8 modelos, registrados con su huella en engines.csv; la
+  eficiencia no los mide). Evaluados en test con el protocolo D6 (`runs/eval_calib/`). ΔmAP = FP32 − INT8 en el mismo
+  motor, con el FP32 de `results/metrics.csv`. El conjunto 42 son los resultados de la Fase 6. Tabla:
+  `results/tables/sensibilidad_calibracion.csv`.
+
+| Motor | Modelo | ΔmAP@0.5 (42 / 43 / 44) | Rango | ECE (42 / 43 / 44) | Capas de cómputo INT8 (%) |
+|---|---|---|---|---|---|
+| TensorRT | base_s0 | 0.039 / 0.040 / 0.032 | 0.007 | 0.088 / 0.107 / 0.082 | 68.0 / 64.8 / 71.3 |
+| TensorRT | kd_s0 | 0.024 / 0.029 / 0.031 | 0.007 | 0.081 / 0.058 / 0.115 | 64.8 / 71.3 / 71.3 |
+| OpenVINO | base_s0 | 0.012 / 0.005 / 0.006 | 0.007 | 0.070 / 0.076 / 0.080 | — |
+| OpenVINO | kd_s0 | −0.004 / 0.003 / 0.000 | 0.006 | 0.107 / 0.091 / 0.092 | — |
+
+| Motor | ΔmAP base − ΔmAP KD, semilla 0 (42 / 43 / 44) |
+|---|---|
+| TensorRT | +0.015 / +0.011 / +0.001 |
+| OpenVINO | +0.016 / +0.002 / +0.006 |
+
+- Lectura (exploratoria, una sola semilla de entrenamiento, sin valor p):
+  - Cambiar las 500 imágenes de calibración mueve el ΔmAP@0.5 de cada modelo hasta 0.007 en ambos motores. En
+    TensorRT la pérdida sigue siendo de ~3 puntos con cualquier conjunto: el hallazgo de la PTQ implícita no depende
+    del conjunto de calibración.
+  - La diferencia base − KD de la semilla 0 (que en India entra en H3a) es positiva con los 3 conjuntos, pero su
+    tamaño va de +0.001 a +0.015: la variación por calibración es del mismo orden que el efecto de la KD. Es una
+    fuente de incertidumbre que el bootstrap sobre imágenes no captura; refuerza la lectura de que la KD no reduce la
+    pérdida de forma apreciable.
+  - El ECE de los modelos INT8 de TensorRT es muy sensible al conjunto (kd_s0: 0.058 a 0.115), más que el ΔmAP.
+    Comparaciones de ECE entre alumnos (H4a/H4b) deben leerse con esa cautela.
+  - TensorRT elige distinta proporción de capas en INT8 según el conjunto (64.8 a 71.3 %): al cambiar las escalas
+    cambia la selección de capas por velocidad.
+  - Coincidencia verificada: kd_s0 TensorRT con 43 y 44 da la misma mAP@0.5:0.95 al quinto decimal (0.113832 frente a
+    0.113828); son motores distintos (huellas distintas, 34 580 frente a 28 954 detecciones).
+- Aviso inocuo en el log: Ultralytics intenta instalar `faster-coco-eval` (no hay pip en el entorno) para su
+  evaluación COCO adicional; las métricas salen de su cálculo interno, igual que en la Fase 6.
+
+## 2026-11-25 — J5: PTQ de Japón (`bash scripts/export_all.sh --dataset japan`)
+
+- 33 exportaciones OK (11:13–12:33, ~1.3 h), sin errores: 6 alumnos × {TRT FP32, FP16, INT8; OV FP32, INT8} y maestro
+  TRT {FP32, FP16, INT8}. Calibración verificada: 500 imágenes de train de Japón, ninguna de val/test.
+- Registradas con SHA-256 en `results/tables/engines.csv` (compartido, filas `runs/japan/...`);
+  `engines_registry --verificar`: 86 engines sin cambios (45 India + 8 sensibilidad + 33 Japón).
+- Tamaños iguales a India: TRT FP32 12.8 MB, FP16 7.4 MB, INT8 4.5 MB; OV FP32 10.2 MB, INT8 3.2 MB; maestro INT8 21.9 MB.
+- Capas de cómputo en INT8 (TensorRT, `results/japan/tables/engine_layers.csv`): alumnos 64.8–68.0 % (India 64.8–68.0 %),
+  maestro 74.1 % (India 71.4 %). NNCF ignoró los mismos 34 nodos de la cabeza que en India.
+- Siguiente: J5b, QAT (`bash scripts/qat.sh --dataset japan`).
+
+## 2026-11-25 — J5b: QAT de Japón (`bash scripts/qat.sh --dataset japan`)
+
+- 6 controles ModelOpt PTQ + 6 QAT exportados a TensorRT INT8, sin errores (12:59 → 23:08, ~10.1 h en total). Calibración ModelOpt
+  (INT8_DEFAULT_CFG, 'max') con las 500 imágenes de `configs/japan/calib.yaml`. `configs/japan/qat.yaml` idéntico al de
+  India salvo rutas (config congelada D5: 30 épocas, lr0 0.001, warmup 0, mosaic 0, AMP).
+- Ajuste fino: 30 épocas cada uno, 1.48–1.66 h (India 1.06–1.08 h; × 1.4 por el tamaño del dataset), sin NaN.
+- Val mAP@0.5 (época 1 → máx): base 0.521–0.533 → 0.531–0.535; KD 0.527–0.539 → 0.531–0.539. Como en India, el máximo de
+  mAP@0.5:0.95 suele estar en las primeras épocas (época 1 en 4 de 6 corridas; India 2 de 6): el ajuste fino aporta
+  poco sobre la calibración inicial y best.pt queda cerca del punto de partida.
+- Capas de cómputo en INT8 (Q/DQ explícito): 40.4–43.4 % (India 40.0–41.5 %). Engines registrados: 98 verificados,
+  hashes sin cambios.
+- Siguiente: J6, evaluación en test (`bash scripts/evaluate.sh --dataset japan`).
+
+## 2026-11-25 — J6: evaluación en TEST de Japón (`bash scripts/evaluate.sh --dataset japan`)
+
+- 52 evaluaciones (7 .pt + 45 exportaciones), sin errores; `results/japan/metrics.csv`, `results/japan/tables/delta_map.csv`.
+- Consistencia .pt FP32 vs TRT FP32: OK en los 7 modelos (|Δ mAP@0.5| ≤ 0.0003).
+- mAP@0.5 en test (media ± d.e., 3 semillas):
+
+| Motor / precisión | Base | KD | Maestro |
+|---|---|---|---|
+| TRT FP32 | 0.517 ± 0.002 | 0.513 ± 0.010 | 0.553 |
+| TRT FP16 | 0.517 ± 0.003 | 0.513 ± 0.009 | 0.552 |
+| TRT PTQ INT8 | 0.495 ± 0.012 | 0.496 ± 0.010 | 0.316 |
+| TRT PTQ-MO INT8 | 0.511 ± 0.009 | 0.504 ± 0.005 | — |
+| TRT QAT INT8 | 0.500 ± 0.006 | 0.503 ± 0.007 | — |
+| OV FP32 | 0.517 ± 0.002 | 0.513 ± 0.009 | — |
+| OV INT8 | 0.517 ± 0.002 | 0.521 ± 0.005 | — |
+
+- ΔmAP@0.5 (FP32 − cuantizado): PTQ INT8 base 0.022 ± 0.011 / KD 0.018 ± 0.019; QAT base 0.016 ± 0.005 / KD 0.010 ± 0.003;
+  PTQ-MO base 0.006 ± 0.008 / KD 0.009 ± 0.006. ECE: QAT 0.088 (base) y 0.086 (KD) frente a ~0.139 en FP32.
+- Diferencia con India: en Japón la QAT queda por DEBAJO de su control PTQ-MO en mAP@0.5 (base −0.010, KD −0.002;
+  India ≈ 0), aunque mejora el ECE como en India.
+- Maestro PTQ INT8: ΔmAP@0.5 0.237 (India 0.178); mismo mecanismo ya diagnosticado (valores atípicos de activación en
+  la cabeza con calibración MinMax). D20 cae de 0.697 a 0.080.
+- ALERTA (avisada al usuario): OV INT8 > OV FP32 en los alumnos KD s1 (+0.017 mAP@0.5) y s2 (+0.008); la ganancia está
+  en D40 (AP@0.5 0.521 → 0.587 en s1; 0.538 → 0.571 en s2; 361 instancias en test). El número de detecciones y la
+  confianza media de D40 casi no cambian (27 486 → 28 673; 0.029 en ambos): es un reordenamiento de confianzas, no
+  más detecciones. En los alumnos base no ocurre (|Δ| ≤ 0.001). OpenVINO no entra en la familia confirmatoria.
+
+## 2026-11-26 — J7: estadística D7 de Japón (`python -m src.eval.bootstrap --dataset japan`)
+
+- B = 1000 remuestreos de las 1 565 imágenes de test (semilla 42, mismos índices para los 52 modelos), 52 min en CPU.
+  Réplica sin remuestreo: reproduce la mAP de Ultralytics (peor caso |Δ| = 0.000005). Réplicas con clase ausente: 0.
+- Salidas: `results/japan/tables/hypothesis_tests.csv`, `results/japan/tables/exploratory.csv`, `results/japan/bootstrap/`.
+
+| H | Tipo | D obs. | IC | p (Holm) | Decisión | Semillas |
+|---|---|---|---|---|---|---|
+| H1 | expl. | −0.004 | IC95 [−0.013, +0.007] | — | — | 1/3 |
+| H2a | expl. | +0.001 | IC95 [−0.010, +0.011] | — | — | 1/3 |
+| H2b | expl. | +0.002 | IC95 [−0.007, +0.013] | — | — | 2/3 |
+| H3a | conf. | +0.004 | IC95 [−0.003, +0.010] | 0.566 | no rechaza H0 | 2/3 |
+| H3b | conf. | +0.006 | IC95 [−0.001, +0.013] | 0.388 | no rechaza H0 | 3/3 |
+| H4a | conf. | −0.025 | IC95 [−0.035, −0.014] | 0.005 | **rechaza H0 (en contra de la KD)** | 1/3 |
+| H4b | conf. | +0.003 | IC95 [−0.006, +0.015] | 0.655 | no rechaza H0 | 2/3 |
+| H4c | expl. | −0.025 | IC95 [−0.034, −0.015] | — | — | 1/3 |
+| H4d | expl. | +0.003 | IC95 [−0.006, +0.014] | — | — | 1/3 |
+| H5 | conf. | −0.005 | IC90 [−0.014, +0.004] | 0.566 | no se demuestra la no inferioridad | 2/3 |
+
+- H4a es el primer contraste confirmatorio que rechaza H0 (en India ninguno), y en dirección contraria a la hipótesis:
+  tras la PTQ INT8 el alumno KD queda PEOR calibrado que el base. No es consistente entre semillas (1/3): lo producen
+  los alumnos base s1 y s2, cuyo ECE MEJORA con la PTQ implícita (0.143 → 0.079 y 0.153 → 0.091), mientras los KD casi
+  no cambian (0.124 → 0.128, 0.159 → 0.131). El bootstrap solo remuestrea imágenes de test, no la variabilidad entre
+  semillas ni la del conjunto de calibración (exploratorio D4: el ECE de TRT INT8 varió 0.058–0.115 con el conjunto).
+  Interpretarlo con esa cautela.
+- Exploratorios destacados: dmAP@0.5:0.95 menor en KD con PTQ (E03 +0.006 [+0.002, +0.009]) y QAT (E04 +0.003
+  [+0.000, +0.007]); maestro PTQ INT8 pierde 0.215 más que los alumnos (E08); FP16 sin pérdida (E10–E12).
+
+## 2026-11-26 — J8: eficiencia de Japón, solo verificación frente a India (`scripts\benchmark.ps1 --dataset japan`)
+
+- 45 engines de Japón (hash verificado), 3 repeticiones × (50 + 500), reloj SM fijado y validado (2505 MHz en todas las
+  repeticiones de GPU), 0 reintentos, sistema sin carga antes de cada modelo. `results/japan/tables/efficiency.csv`.
+- Latencia media de inferencia, Japón vs. India (media por grupo; diferencia relativa):
+
+| Modelo | Motor / precisión | India (ms) | Japón (ms) | Dif. media | Máx. |dif.| individual |
+|---|---|---|---|---|---|
+| Alumnos | TRT FP32 | 1.697 | 1.700 | +0.2 % | 1.6 % |
+| Alumnos | TRT FP16 | 0.873 | 0.870 | −0.3 % | 4.1 % |
+| Alumnos | TRT PTQ INT8 | 0.710 | 0.717 | +0.9 % | 3.3 % |
+| Alumnos | TRT PTQ-MO INT8 | 0.832 | 0.848 | +2.0 % | 13.5 % |
+| Alumnos | TRT QAT INT8 | 0.824 | 0.839 | +2.0 % | 12.8 % |
+| Maestro | TRT FP32 / FP16 / INT8 | 8.683 / 3.012 / 1.940 | 8.537 / 2.999 / 1.931 | −1.7 / −0.4 / −0.5 % | — |
+| Alumnos | OV FP32 | 15.55 | 16.00 | +2.9 % | 4.7 % |
+| Alumnos | OV INT8 | 8.98 | 9.48 | +5.6 % | 8.7 % |
+
+- Conclusión para el paper (D9, opción 2): por motor y precisión, la latencia media de Japón difirió de la de India
+  menos de 6 % (TensorRT ≤ 2 %; OpenVINO +2.9 % y +5.6 %). Los dos casos individuales > 10 % (Q/DQ: kd_s2 PTQ-MO
+  0.935 ms, base_s1 QAT 0.923 ms) son propios de esos engines, no ruido de medición (d.e. entre repeticiones ≤ 0.004 ms):
+  TensorRT elige tácticas distintas al construir cada engine. Las tablas del paper no cambian.
+
+## 2026-11-26 — J9: tablas y figuras India + Japón (`python -m src.report.paper_tables`)
+
+- `results/tables/paper/` (CSV, Markdown y LaTeX): Tabla III (partición IN/JP), V (FP32), VI (ΔmAP y ECE por método, IN y JP),
+  VII (contrastes IN y JP) y VIII (eficiencia, solo India según D9). Figuras `results/figures/map_vs_cuantizacion` (India)
+  y `results/japan/figures/map_vs_cuantizacion` (Japón).
+- Figura: la leyenda se movió fuera de los ejes (en Japón tapaba los puntos de PTQ INT8); afecta también a la de India
+  (solo posición de la leyenda).
+- Tabla VII, columna "Rep." (criterio fijado antes: confirmatoria significativa, o exploratoria con IC sin el 0, y mismo
+  signo en ambos datasets): ningún contraste se replica. El único significativo, H4a en Japón, no lo es en India.
+- Síntesis entre datasets: en ninguno la KD mejora al alumno en FP32 de forma concluyente (IN +0.006, JP −0.004), ni
+  reduce la pérdida por PTQ (H3a +0.004 en ambos, no significativo), ni mejora el ECE tras cuantizar; la QAT baja el
+  ECE en ambos. H5: base + QAT sigue por encima de KD + PTQ (IN −0.019, JP −0.005).
+- Pipeline de Japón completo (J1–J9). Pendiente: `\pend{...}` del paper (cuando el usuario lo pida) y el deck.

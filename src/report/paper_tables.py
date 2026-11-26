@@ -223,13 +223,15 @@ def figura(dataset: str, m: pd.DataFrame) -> None:
         eje.set_ylabel(titulo)
         eje.grid(axis="y", color="#e4e3df", lw=0.6)
         eje.set_axisbelow(True)
-    ejes[0].legend(frameon=False, loc="lower left", ncol=2)
     ymax = ejes[1].get_ylim()[1]
     for x, texto in ((len(pasos) / 2 - 1.75, "GPU · TensorRT"), (len(pasos) - 1.5, "CPU · OpenVINO")):
         ejes[0].text(x, ejes[0].get_ylim()[1], texto, ha="center", va="bottom", fontsize=7, color="#52514e")
     ejes[1].set_ylim(top=ymax)
     ejes[1].set_xticks(range(len(pasos)), [e for _, _, e in pasos], rotation=35, ha="right")
-    fig.tight_layout()
+    # Leyenda fuera de los ejes, arriba: dentro tapaba puntos (p. ej., PTQ INT8 de Japón)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.legend(*ejes[0].get_legend_handles_labels(), frameon=False, loc="upper center", ncol=2,
+               bbox_to_anchor=(0.5, 1.0))
     salida = resolver_ruta(CFG["salidas"]["figuras"][dataset])
     salida.parent.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "pdf"):
