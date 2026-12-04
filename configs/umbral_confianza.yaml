@@ -1,0 +1,36 @@
+# Umbral de confianza de operación de cada alumno (notebooks/umbral_confianza.ipynb).
+# Análisis descriptivo posterior al estudio (ver protocol_deviations.csv, 2026-12-04): no cambia ninguna hipótesis.
+# El umbral se ELIGE en VALIDACIÓN (nunca en prueba) y se informa una sola vez en prueba.
+
+datasets: [india, japan]
+modelos: [student_base_s0, student_base_s1, student_base_s2, student_kd_s0, student_kd_s1, student_kd_s2]
+formato: pytorch            # best.pt FP32 (equivale al ONNX FP32 que usa la aplicación; control de consistencia D6)
+
+umbrales: {desde: 0.05, hasta: 0.90, paso: 0.01}
+iou_min: 0.5                # acierto: IoU ≥ 0.5 y misma clase, emparejamiento voraz por confianza (como el ECE, D6)
+
+# Criterios (se calculan los tres; el recomendado es el que se usa como valor por defecto en la aplicación)
+#   F1:      máximo F1 macro (4 clases) — equilibrio entre falsas alarmas y daños no detectados
+#   F2:      máximo F2 macro — el recall pesa 4 veces más que la precisión (un daño no detectado cuesta más)
+#   recall_D40: mayor recall de baches (D40) con precisión de D40 ≥ p_min_D40
+criterio_recomendado: F2
+p_min_D40: 0.50
+clase_bache: D40
+
+# Estabilidad del umbral elegido: bootstrap de las imágenes de validación (mismos índices para todos los modelos)
+bootstrap: {B: 200, semilla: 42}
+tolerancia_meseta: 0.01     # rango de umbrales cuyo puntaje queda a ≤ 0.01 del máximo
+
+evaluacion:                 # mismo protocolo que D6, pero en el split de validación
+  split: val
+  imgsz: 640
+  batch: 1
+  conf: 0.001
+  iou: 0.7
+  rect: false
+
+salidas:
+  ejecuciones: runs/notebook/umbral                      # predicciones de validación ({dataset}/{modelo})
+  tabla: results/tables/umbral_confianza.csv
+  figura: results/figures/umbral_confianza.png
+  app: aplicacion_destilacion_yolo/data/umbrales.json    # umbral recomendado por modelo para la aplicación

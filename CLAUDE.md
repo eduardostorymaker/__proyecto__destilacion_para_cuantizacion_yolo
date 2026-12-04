@@ -5,7 +5,9 @@
 Paper IEEE (máx. 10 págs. de contenido, sin contar los apéndices), en LaTeX: `paper/main.tex`. La fuente de
 verdad del diseño y de los resultados es ESTE repositorio (configs, LOG, CSV); el paper se escribió por separado y
 debe ajustarse al repo, no al revés. Editar el paper solo cuando el usuario lo pida. Correcciones y resultados de
-India aplicados el 2026-10-31 (a pedido del usuario); lo de Japón queda marcado con `\pend{...}` hasta J9.
+India aplicados el 2026-10-31 y los de Japón el 2026-11-28 (a pedido del usuario; sin `\pend` pendientes). El usuario
+permitió hasta 14 págs. de contenido en esta versión y luego decidirá qué condensar (respaldo previo:
+`paper/main_antes_japon_20261128.tex`).
 **Objetivo general:** evaluar si la destilación de conocimiento (KD) mejora el desempeño y la calibración de un
 YOLO11n cuantizado a INT8 con PTQ y QAT, y si reduce su pérdida respecto de la versión FP32, en la detección de
 daños viales.
@@ -388,6 +390,6 @@ proyecto/
   - [x] J5 — PTQ (2026-11-25; 33 exportaciones, ~1.3 h; 64.8–68.0 % de capas de cómputo INT8; hashes OK)
   - [x] J5b — QAT (2026-11-25; 6 controles ModelOpt PTQ + 6 QAT; ajuste 1.5–1.7 h c/u; 40–43 % de cómputo INT8; hashes OK)
   - [x] J6 — Evaluación en test (2026-11-25; 52 evaluaciones; consistencia OK; alerta: OV INT8 > FP32 en KD s1 y s2, por D40)
-  - [x] J7 — Estadística (2026-11-26; Japón: solo H4a rechaza H0, en contra de la KD (ECE PTQ, 1/3 semillas); `results/japan/tables/hypothesis_tests.csv`)
+  - [x] J7 — Estadística (2026-11-26; Japón: solo H4a rechaza H0, en contra de la KD (ECE PTQ; 2 de 3 semillas en esa dirección); `results/japan/tables/hypothesis_tests.csv`)
   - [x] J8 — Eficiencia, verificación (2026-11-26; latencia media por motor y precisión < 6 % de diferencia con India; TRT ≤ 2 %)
   - [x] J9 — Tablas y figuras India + Japón (2026-11-26; `results/tables/paper/`; ningún contraste se replica entre datasets)

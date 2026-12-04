@@ -1,0 +1,326 @@
+[
+ {
+  "id": "india-student_base_s0",
+  "dataset": "india",
+  "datasetEtiqueta": "India",
+  "modelo": "student_base_s0",
+  "grupo": "base",
+  "semilla": 0,
+  "nombre": "Base · semilla 0",
+  "url": "/modelos/india/student_base_s0.onnx",
+  "bytes": 10607058,
+  "sha256": "d3187f828abde4a32cd0a031ec7a25b6030aa489859861567351ed3e11197b07",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.32651,
+   "mAP50_95": 0.13442,
+   "AP50_D40": 0.39463,
+   "P": 0.42122,
+   "R": 0.35891,
+   "ECE": 0.08111
+  }
+ },
+ {
+  "id": "india-student_base_s1",
+  "dataset": "india",
+  "datasetEtiqueta": "India",
+  "modelo": "student_base_s1",
+  "grupo": "base",
+  "semilla": 1,
+  "nombre": "Base · semilla 1",
+  "url": "/modelos/india/student_base_s1.onnx",
+  "bytes": 10607058,
+  "sha256": "4b2e15179e57f7c1eff2131cb2278f93e07a7dff350bb93dcb51818158ecad35",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.31593,
+   "mAP50_95": 0.13181,
+   "AP50_D40": 0.38498,
+   "P": 0.37458,
+   "R": 0.3235,
+   "ECE": 0.04956
+  }
+ },
+ {
+  "id": "india-student_base_s2",
+  "dataset": "india",
+  "datasetEtiqueta": "India",
+  "modelo": "student_base_s2",
+  "grupo": "base",
+  "semilla": 2,
+  "nombre": "Base · semilla 2",
+  "url": "/modelos/india/student_base_s2.onnx",
+  "bytes": 10607058,
+  "sha256": "05ea9e6f772691dd57207ac6440af5841cc14c45041bb1fbc9567f328c158715",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.28839,
+   "mAP50_95": 0.12039,
+   "AP50_D40": 0.35575,
+   "P": 0.32941,
+   "R": 0.32184,
+   "ECE": 0.1343
+  }
+ },
+ {
+  "id": "india-student_kd_s0",
+  "dataset": "india",
+  "datasetEtiqueta": "India",
+  "modelo": "student_kd_s0",
+  "grupo": "kd",
+  "semilla": 0,
+  "nombre": "Destilado (KD) · semilla 0",
+  "url": "/modelos/india/student_kd_s0.onnx",
+  "bytes": 10607058,
+  "sha256": "2433590727626fe95d763e06dc1b95593a475f37958158591135bf2671847c98",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.31336,
+   "mAP50_95": 0.12714,
+   "AP50_D40": 0.40608,
+   "P": 0.39003,
+   "R": 0.32311,
+   "ECE": 0.08582
+  }
+ },
+ {
+  "id": "india-student_kd_s1",
+  "dataset": "india",
+  "datasetEtiqueta": "India",
+  "modelo": "student_kd_s1",
+  "grupo": "kd",
+  "semilla": 1,
+  "nombre": "Destilado (KD) · semilla 1",
+  "url": "/modelos/india/student_kd_s1.onnx",
+  "bytes": 10607058,
+  "sha256": "dbe86fce64ea10f59ac5b3bddd5b340811e5e65e54ed9042237e27841136795c",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.32186,
+   "mAP50_95": 0.12921,
+   "AP50_D40": 0.40992,
+   "P": 0.381,
+   "R": 0.32948,
+   "ECE": 0.06006
+  }
+ },
+ {
+  "id": "india-student_kd_s2",
+  "dataset": "india",
+  "datasetEtiqueta": "India",
+  "modelo": "student_kd_s2",
+  "grupo": "kd",
+  "semilla": 2,
+  "nombre": "Destilado (KD) · semilla 2",
+  "url": "/modelos/india/student_kd_s2.onnx",
+  "bytes": 10607058,
+  "sha256": "0e29cc515634175f22a9dbca2aaa5caf20617e09fd2c184d17f13258935954b7",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.31358,
+   "mAP50_95": 0.13168,
+   "AP50_D40": 0.38775,
+   "P": 0.34738,
+   "R": 0.33361,
+   "ECE": 0.14668
+  }
+ },
+ {
+  "id": "japan-student_base_s0",
+  "dataset": "japan",
+  "datasetEtiqueta": "Japón",
+  "modelo": "student_base_s0",
+  "grupo": "base",
+  "semilla": 0,
+  "nombre": "Base · semilla 0",
+  "url": "/modelos/japan/student_base_s0.onnx",
+  "bytes": 10607064,
+  "sha256": "69f714fc7b081eaf2e056414ff226b1fd7dfe2ab35adc6f88d5d63e3e8285871",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.51492,
+   "mAP50_95": 0.2295,
+   "AP50_D40": 0.5763,
+   "P": 0.54136,
+   "R": 0.52092,
+   "ECE": 0.12233
+  }
+ },
+ {
+  "id": "japan-student_base_s1",
+  "dataset": "japan",
+  "datasetEtiqueta": "Japón",
+  "modelo": "student_base_s1",
+  "grupo": "base",
+  "semilla": 1,
+  "nombre": "Base · semilla 1",
+  "url": "/modelos/japan/student_base_s1.onnx",
+  "bytes": 10607064,
+  "sha256": "4df455700f5225bb8c9599d91d61e817a1a3ea8d022c52a0af4b308151b32615",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.51748,
+   "mAP50_95": 0.23187,
+   "AP50_D40": 0.58563,
+   "P": 0.55526,
+   "R": 0.51153,
+   "ECE": 0.14338
+  }
+ },
+ {
+  "id": "japan-student_base_s2",
+  "dataset": "japan",
+  "datasetEtiqueta": "Japón",
+  "modelo": "student_base_s2",
+  "grupo": "base",
+  "semilla": 2,
+  "nombre": "Base · semilla 2",
+  "url": "/modelos/japan/student_base_s2.onnx",
+  "bytes": 10607064,
+  "sha256": "e0642d091e5cbe529c394bfe1312d249c5ff74e162fbeaf9cc6a7faefa4baa73",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.5177,
+   "mAP50_95": 0.23303,
+   "AP50_D40": 0.58126,
+   "P": 0.57176,
+   "R": 0.49839,
+   "ECE": 0.15263
+  }
+ },
+ {
+  "id": "japan-student_kd_s0",
+  "dataset": "japan",
+  "datasetEtiqueta": "Japón",
+  "modelo": "student_kd_s0",
+  "grupo": "kd",
+  "semilla": 0,
+  "nombre": "Destilado (KD) · semilla 0",
+  "url": "/modelos/japan/student_kd_s0.onnx",
+  "bytes": 10607064,
+  "sha256": "12f342a34319d2e7a544910a6bc911625904aeab54cba5e0c46658fb88f09e37",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.52443,
+   "mAP50_95": 0.23189,
+   "AP50_D40": 0.57959,
+   "P": 0.57748,
+   "R": 0.50865,
+   "ECE": 0.13479
+  }
+ },
+ {
+  "id": "japan-student_kd_s1",
+  "dataset": "japan",
+  "datasetEtiqueta": "Japón",
+  "modelo": "student_kd_s1",
+  "grupo": "kd",
+  "semilla": 1,
+  "nombre": "Destilado (KD) · semilla 1",
+  "url": "/modelos/japan/student_kd_s1.onnx",
+  "bytes": 10607064,
+  "sha256": "f6226c22a11370d3c315fc7b4d65f3642c3d530905f815bc3b4636a23aa92184",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.50791,
+   "mAP50_95": 0.22464,
+   "AP50_D40": 0.52049,
+   "P": 0.56371,
+   "R": 0.51099,
+   "ECE": 0.12439
+  }
+ },
+ {
+  "id": "japan-student_kd_s2",
+  "dataset": "japan",
+  "datasetEtiqueta": "Japón",
+  "modelo": "student_kd_s2",
+  "grupo": "kd",
+  "semilla": 2,
+  "nombre": "Destilado (KD) · semilla 2",
+  "url": "/modelos/japan/student_kd_s2.onnx",
+  "bytes": 10607064,
+  "sha256": "6c93de6229b80075ada74329d994e4d8f1314d1f1eb0947428378ecb04395cb1",
+  "entrada": 640,
+  "clases": [
+   "D00",
+   "D10",
+   "D20",
+   "D40"
+  ],
+  "metricas": {
+   "mAP50": 0.50708,
+   "mAP50_95": 0.23031,
+   "AP50_D40": 0.53796,
+   "P": 0.5447,
+   "R": 0.51142,
+   "ECE": 0.15923
+  }
+ }
+]

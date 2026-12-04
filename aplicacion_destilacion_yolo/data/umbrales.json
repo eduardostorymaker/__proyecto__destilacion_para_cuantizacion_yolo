@@ -1,0 +1,110 @@
+{
+ "india-student_base_s0": {
+  "umbral": 0.15,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.15,
+   "F2": 0.15,
+   "recall_D40": 0.22
+  }
+ },
+ "india-student_base_s1": {
+  "umbral": 0.14,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.25,
+   "F2": 0.14,
+   "recall_D40": 0.27
+  }
+ },
+ "india-student_base_s2": {
+  "umbral": 0.1,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.11,
+   "F2": 0.1,
+   "recall_D40": 0.18
+  }
+ },
+ "india-student_kd_s0": {
+  "umbral": 0.11,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.26,
+   "F2": 0.11,
+   "recall_D40": 0.22
+  }
+ },
+ "india-student_kd_s1": {
+  "umbral": 0.15,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.28,
+   "F2": 0.15,
+   "recall_D40": 0.26
+  }
+ },
+ "india-student_kd_s2": {
+  "umbral": 0.11,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.17,
+   "F2": 0.11,
+   "recall_D40": 0.2
+  }
+ },
+ "japan-student_base_s0": {
+  "umbral": 0.11,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.22,
+   "F2": 0.11,
+   "recall_D40": 0.16
+  }
+ },
+ "japan-student_base_s1": {
+  "umbral": 0.12,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.22,
+   "F2": 0.12,
+   "recall_D40": 0.17
+  }
+ },
+ "japan-student_base_s2": {
+  "umbral": 0.13,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.24,
+   "F2": 0.13,
+   "recall_D40": 0.19
+  }
+ },
+ "japan-student_kd_s0": {
+  "umbral": 0.15,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.24,
+   "F2": 0.15,
+   "recall_D40": 0.15
+  }
+ },
+ "japan-student_kd_s1": {
+  "umbral": 0.12,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.21,
+   "F2": 0.12,
+   "recall_D40": 0.18
+  }
+ },
+ "japan-student_kd_s2": {
+  "umbral": 0.15,
+  "criterio": "F2",
+  "umbrales": {
+   "F1": 0.23,
+   "F2": 0.15,
+   "recall_D40": 0.2
+  }
+ }
+}

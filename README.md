@@ -42,7 +42,7 @@ Todo en el split **test**, con letterbox cuadrado 640×640 y batch 1; media ± d
 - **La KD no reduce la pérdida por cuantización:** con PTQ INT8, el alumno KD pierde 0.004 menos en los dos datasets,
   sin significancia tras Holm. Con QAT, el signo cambia entre datasets.
 - **La KD no mejora la calibración tras cuantizar.** El único contraste significativo del estudio (H4a, Japón) va
-  **en contra** de la KD, se apoya en 1 de 3 semillas y no se repite en India.
+  **en contra** de la KD, lo apoyan 2 de 3 semillas (la tercera va en sentido contrario) y no se repite en India.
 - **KD + PTQ no alcanza a base + QAT** (−0.019 en India, −0.005 en Japón; no inferioridad no demostrada).
 - **Ningún contraste se replica entre los dos datasets.**
 - **Hallazgos robustos en ambos datasets, independientes de la KD:**

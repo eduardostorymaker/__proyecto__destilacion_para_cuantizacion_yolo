@@ -1,0 +1,22 @@
+# Figuras de las hipótesis (D7) para la presentación final: python -m src.report.figuras_hipotesis
+# Solo lee resultados ya calculados (hypothesis_tests.csv, distribuciones bootstrap .npy, delta_map.csv y
+# metrics.csv de cada dataset); no recalcula ninguna estadística.
+
+datasets: {india: India, japan: Japón}
+delta: 0.010                          # margen de no inferioridad de H5 (configs/stats.yaml)
+alfa: 0.05
+grupos_figura:                        # hipótesis por panel del gráfico de bosque (unidades distintas → paneles)
+  map: [H1, H2a, H2b, H3a, H3b, H5]
+  ece: [H4a, H4b, H4c, H4d]
+confirmatorias: [H3a, H3b, H4a, H4b, H5]
+metodos: {int8: PTQ INT8, qat_int8: QAT INT8}   # métodos de las hipótesis (TensorRT)
+
+salida: results/figures/presentacion_final
+dpi: 200
+colores:
+  india: "#6a4ce2"                    # categórico 7 (violeta); base/KD conservan azul/naranja del paper
+  japan: "#00957a"                    # aqua oscurecido para contraste ≥ 3:1 (validado con validate_palette.js)
+  base: "#2a78d6"
+  kd: "#eb6834"
+  componentes: {H1: "#b5b4ae", H3: "#7d7c77", H2: "#1f1f1e"}   # descomposición H2 = H1 + H3 (escala de grises + etiquetas)
+marcadores: {india: o, japan: s}

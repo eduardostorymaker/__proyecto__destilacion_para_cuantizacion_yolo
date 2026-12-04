@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Colores del estudio: alumno base y alumno destilado (los mismos de las figuras del paper) */
+  --color-grupo-base: #3b8cf0;
+  --color-grupo-kd: #f07a3a;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Claro: superficies frías casi blancas, texto pizarra, acento cian profundo */
+  --background: oklch(0.985 0.004 250);
+  --foreground: oklch(0.21 0.03 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 260);
+  --primary: oklch(0.55 0.13 222);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.008 250);
+  --secondary-foreground: oklch(0.25 0.03 260);
+  --muted: oklch(0.955 0.008 250);
+  --muted-foreground: oklch(0.5 0.025 258);
+  --accent: oklch(0.94 0.025 222);
+  --accent-foreground: oklch(0.3 0.08 225);
+  --destructive: oklch(0.58 0.22 25);
+  --border: oklch(0.91 0.01 255);
+  --input: oklch(0.9 0.012 255);
+  --ring: oklch(0.6 0.13 222);
+  --chart-1: oklch(0.6 0.13 222);
+  --chart-2: oklch(0.65 0.17 45);
+  --chart-3: oklch(0.6 0.12 165);
+  --chart-4: oklch(0.7 0.14 85);
+  --chart-5: oklch(0.55 0.15 300);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.975 0.005 250);
+  --sidebar-foreground: oklch(0.21 0.03 260);
+  --sidebar-primary: oklch(0.55 0.13 222);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.94 0.025 222);
+  --sidebar-accent-foreground: oklch(0.3 0.08 225);
+  --sidebar-border: oklch(0.91 0.01 255);
+  --sidebar-ring: oklch(0.6 0.13 222);
+  /* Retícula del fondo */
+  --reticula: oklch(0.21 0.03 260 / 5%);
+  --brillo: oklch(0.6 0.13 222 / 10%);
+}
+
+.dark {
+  /* Oscuro: azul pizarra profundo, tarjetas un tono más claras, acento cian luminoso */
+  --background: oklch(0.155 0.022 258);
+  --foreground: oklch(0.95 0.008 250);
+  --card: oklch(0.195 0.024 258);
+  --card-foreground: oklch(0.95 0.008 250);
+  --popover: oklch(0.21 0.026 258);
+  --popover-foreground: oklch(0.95 0.008 250);
+  --primary: oklch(0.8 0.13 210);
+  --primary-foreground: oklch(0.18 0.03 250);
+  --secondary: oklch(0.25 0.025 258);
+  --secondary-foreground: oklch(0.95 0.008 250);
+  --muted: oklch(0.24 0.024 258);
+  --muted-foreground: oklch(0.7 0.02 255);
+  --accent: oklch(0.3 0.05 225);
+  --accent-foreground: oklch(0.9 0.06 210);
+  --destructive: oklch(0.68 0.19 22);
+  --border: oklch(0.85 0.03 240 / 11%);
+  --input: oklch(0.85 0.03 240 / 16%);
+  --ring: oklch(0.8 0.13 210 / 70%);
+  --chart-1: oklch(0.8 0.13 210);
+  --chart-2: oklch(0.72 0.16 50);
+  --chart-3: oklch(0.75 0.13 165);
+  --chart-4: oklch(0.82 0.14 90);
+  --chart-5: oklch(0.7 0.15 300);
+  --sidebar: oklch(0.18 0.022 258);
+  --sidebar-foreground: oklch(0.95 0.008 250);
+  --sidebar-primary: oklch(0.8 0.13 210);
+  --sidebar-primary-foreground: oklch(0.18 0.03 250);
+  --sidebar-accent: oklch(0.3 0.05 225);
+  --sidebar-accent-foreground: oklch(0.9 0.06 210);
+  --sidebar-border: oklch(0.85 0.03 240 / 11%);
+  --sidebar-ring: oklch(0.8 0.13 210 / 70%);
+  --reticula: oklch(0.85 0.05 230 / 5%);
+  --brillo: oklch(0.8 0.13 210 / 9%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* Tarjetas, pestañas y columnas de grilla pueden encogerse: las tablas anchas se desplazan dentro de su caja
+     en vez de ensanchar la página en el celular */
+  [data-slot="card"],
+  [data-slot="tabs"],
+  [data-slot="tabs-content"],
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+@layer base {
+  /* Fondo técnico: retícula fina y un brillo del acento en la parte superior */
+  body {
+    background-image:
+      radial-gradient(60rem 28rem at 50% -8rem, var(--brillo), transparent 70%),
+      linear-gradient(var(--reticula) 1px, transparent 1px),
+      linear-gradient(90deg, var(--reticula) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    background-attachment: fixed;
+  }
+  /* Cifras: monoespaciadas y alineadas */
+  .tabular-nums {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  /* Etiqueta técnica sobre los títulos de sección */
+  .etiqueta-seccion {
+    @apply inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary;
+  }
+  .etiqueta-seccion::before {
+    content: "";
+    @apply size-1.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)];
+  }
+}
+

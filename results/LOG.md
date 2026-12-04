@@ -1162,7 +1162,7 @@ Latencia de inferencia (mediana; media ± d.e. de 3 semillas) y FPS = 1000 / lat
 | H5 | conf. | −0.005 | IC90 [−0.014, +0.004] | 0.566 | no se demuestra la no inferioridad | 2/3 |
 
 - H4a es el primer contraste confirmatorio que rechaza H0 (en India ninguno), y en dirección contraria a la hipótesis:
-  tras la PTQ INT8 el alumno KD queda PEOR calibrado que el base. No es consistente entre semillas (1/3): lo producen
+  tras la PTQ INT8 el alumno KD queda PEOR calibrado que el base. No es consistente entre semillas (2 de 3 en esa dirección; s0 al revés): lo producen
   los alumnos base s1 y s2, cuyo ECE MEJORA con la PTQ implícita (0.143 → 0.079 y 0.153 → 0.091), mientras los KD casi
   no cambian (0.124 → 0.128, 0.159 → 0.131). El bootstrap solo remuestrea imágenes de test, no la variabilidad entre
   semillas ni la del conjunto de calibración (exploratorio D4: el ECE de TRT INT8 varió 0.058–0.115 con el conjunto).
@@ -1205,3 +1205,106 @@ Latencia de inferencia (mediana; media ± d.e. de 3 semillas) y FPS = 1000 / lat
   reduce la pérdida por PTQ (H3a +0.004 en ambos, no significativo), ni mejora el ECE tras cuantizar; la QAT baja el
   ECE en ambos. H5: base + QAT sigue por encima de KD + PTQ (IN −0.019, JP −0.005).
 - Pipeline de Japón completo (J1–J9). Pendiente: `\pend{...}` del paper (cuando el usuario lo pida) y el deck.
+
+## 2026-11-26 — Análisis por clase para la presentación final (descriptivo, ambos datasets)
+
+- `python -m src.report.analisis_clases` (`configs/analisis_clases.yaml`): distribución de clases, AP por clase, matriz
+  de confusión y P/R/F1 por clase (macro-F1) a confianza ≥ 0.25 e IoU ≥ 0.5 (mismo emparejamiento que el ECE), para
+  maestro FP32 y alumnos en TRT FP32, PTQ INT8 y QAT INT8. Usa las predicciones de test ya guardadas.
+- Control: la diagonal de las 38 matrices reproduce exactamente los aciertos del ECE de metrics.csv.
+- Hallazgos: el error dominante es no detectar (48–68 % de los daños reales), no confundir clases (1–2 %). La PTQ de
+  TensorRT en India reduce el recall (macro 0.303 → 0.240 en base; D40 0.329 → 0.250) sin cambiar la precisión; la QAT
+  lo recupera. En Japón la cuantización casi no cambia el reparto de errores.
+- Salidas: `results/{,japan/}tables/analisis_clases/`, `results/figures/presentacion_final/`, `presentacion_final.md`.
+  Desviación registrada en `protocol_deviations.csv` (descriptivo, después de ver test).
+
+## 2026-11-27 — Sección de hipótesis de la presentación final
+
+- `presentacion_final.md` reorganizado: 1. Dataset (los 4 puntos del análisis por clase) y 2. Hipótesis (cómo se
+  contrastan, resultados por hipótesis y dataset con D por semilla, conclusión de cada pregunta y conclusión general).
+- `python -m src.report.figuras_hipotesis` (`configs/figuras_hipotesis.yaml`): gráfico de bosque de todas las
+  hipótesis (IN y JP, con D por semilla), distribuciones bootstrap de las 5 confirmatorias, descomposición H2 = H1 + H3,
+  pérdida por semilla (P3) y ECE por semilla (P4). Solo lee resultados ya calculados.
+
+## 2026-11-28 — Paper actualizado con Japón y revisión general (a pedido del usuario)
+
+- `paper/main.tex` (fuera de git; respaldo `paper/main_antes_japon_20261128.tex`): sin `\pend` pendientes. Resumen,
+  materiales (horas de GPU 56 IN + 59 JP, controlador por dataset), métodos (análisis descriptivos posteriores),
+  Tablas IV–VI con Japón (pasadas a ancho completo), Fig. 2 con India y Japón, Fig. 4 gráfico de bosque, nuevas
+  subsecciones "Análisis por clase y tipos de error" (Tabla VII) y "Sensibilidad al conjunto de calibración",
+  Discusión y Conclusiones reescritas para ambos datasets.
+- Compila sin errores ni cajas desbordadas: contenido hasta la mitad de la pág. 13 (límite acordado de 14 en esta
+  versión), 18 págs. con apéndices.
+- Corrección de redacción: H4a de Japón la apoyan 2 de 3 semillas (s1, s2), no 1 de 3; corregido en README, CLAUDE.md,
+  LOG y presentacion_final.md.
+
+## 2026-12-02 — Paper: DOIs en las referencias y correcciones (a pedido del usuario)
+
+- Observación recibida: la mayoría de las referencias no mostraba DOI. Causa: IEEEtran.bst ignora el campo `doi`
+  (incluso las 11 entradas que ya lo tenían no lo imprimían). Se creó `paper/IEEEtran_doi.bst`, copia local que
+  imprime "…, año, doi: 10.xxxx." (formato IEEE), y `main.tex` usa `\bibliographystyle{IEEEtran_doi}`.
+- `paper/refs.bib`: 24 DOIs nuevos, verificados uno por uno en Crossref (artículos) y DataCite (arXiv, 10.48550)
+  comparando el título registrado; 38 de 45 referencias con DOI. Sin DOI registrado: Holm (1979), Chen et al.
+  (NeurIPS 2017), Cong et al. (Eng. Lett.) y el software (Ultralytics, TensorRT, OpenVINO, ModelOpt).
+- Metadatos corregidos contra Crossref: páginas de CWD (5291–5300) y de Cho y Hariharan (4793–4801); SHE-YOLO ya
+  publicado (vol. 235, núm. 30, pp. 8553–8586); volumen y número de Naeini et al.
+- Texto: errata "depliegue", puntuación y una oración partida en la Introducción; la frase sobre Karjol y Hanna en la
+  Brecha ahora indica la pérdida casi igual (0.030 frente a 0.031). Compila sin errores; contenido hasta la pág. 13.
+
+## 2026-12-02 — Notebook de pruebas de los modelos (a pedido de los revisores)
+
+- `notebooks/pruebas_modelos.ipynb` (generado por `notebooks/generar_notebook.py`): todas las pruebas ejecutables sin
+  entrenar ni medir latencia, con el código visible y autocontenido: datos por clase, inventario y huellas SHA-256,
+  evaluación en test (D6), consistencia y pérdida por cuantización, ECE y diagrama de fiabilidad, análisis por clase
+  y bootstrap con las 10 hipótesis y Holm. Parámetros: dataset, modelos a evaluar y B.
+- Validado ejecutando sus celdas como script (`notebooks/probar_notebook.py`) en India y Japón, con la muestra
+  (base_s0 y kd_s0, 14 motores + 2 .pt) y B = 1 000: datos, huellas, mAP, consistencia, ECE de los 52 modelos,
+  matrices de confusión y D, IC y p de Holm de las 10 hipótesis coinciden con los resultados oficiales
+  (diferencia máxima 0.000005, redondeo a 5 decimales).
+- Para abrirlo en Jupyter o VS Code, el venv de WSL necesita `ipykernel` (no está instalado).
+
+## 2026-12-03 — Aplicación web, Fase 1 (`aplicacion_destilacion_yolo/`)
+
+- Next.js 16.5 + Tailwind 4 + shadcn/ui (Base UI) + ONNX Runtime Web 1.31.1. Secciones: Resumen (resultados
+  oficiales de ambos datasets), Galería (30 fotos de prueba con más aciertos, 15 por dataset), Cámara (tiempo real) y
+  Modelos (descarga, caché y verificación SHA-256). Solo los 12 alumnos ONNX FP32; inferencia en el navegador.
+- Datos generados con `aplicacion_destilacion_yolo/scripts/preparar_datos.py` desde runs/ y results/.
+- Validación: el posprocesado de la app reproduce a Ultralytics con el mismo tensor (12 casos, Δ ≤ 0.24 px); de
+  punta a punta en Edge, las 26 detecciones en 12 fotos coinciden con las oficiales de TensorRT (WASM ~80 ms,
+  WebGPU ~10–30 ms por imagen); cámara simulada ~25 FPS. Corregido un cierre de pestaña por dos inferencias
+  simultáneas sobre la misma sesión de WebGPU (cola por sesión).
+- Pendiente (Fase 2): publicación en Vercel (los ONNX están excluidos por el .gitignore), licencia de las fotos y
+  prueba en celular.
+
+## 2026-12-04 — Aplicación web: cámara con modos Video y Fotografía; mAP en el selector
+
+- `/camara` con dos modos: Video (el anterior; se reinicia solo al cambiar de modelo con la cámara encendida) y
+  Fotografía (tomar foto con la cámara o subir imagen; detección única a confianza 0.05 y filtrado en pantalla con el
+  deslizador, equivalente a detectar con cada umbral; descarga de la imagen anotada).
+- El selector de modelo y las tarjetas de /modelos muestran mAP@0.5 y mAP@0.5:0.95 oficiales (TensorRT FP32, test).
+- Probado en Edge (Playwright, cámara simulada): video ~28 FPS con WebGPU; foto subida 4 daños en ~10 ms, con
+  umbral 0.60 quedan 3; foto tomada analizada; descarga anotada; sin errores en la consola.
+
+## 2026-12-04 — Aplicación web: tema visual
+
+- Paleta más técnica: base azul pizarra (oscuro por defecto), acento cian para acciones, navegación activa e
+  indicadores; retícula sutil de fondo; cifras en Geist Mono; etiquetas de sección en mayúsculas monoespaciadas.
+  Base y destilado conservan azul y naranja. Revisado en oscuro, claro y a 390 px.
+
+## 2026-12-04 — Aplicación web: mejor semilla por tipo
+
+- /modelos resalta la mejor semilla de cada tipo y dataset (mayor mAP@0.5 de prueba; desempate por mAP@0.5:0.95):
+  India base s0 (0.327) y destilado s1 (0.322); Japón base s2 (0.518) y destilado s0 (0.524). También se marca en el
+  selector de modelos, y la galería abre por defecto con el mejor destilado de India.
+
+## 2026-12-04 — Umbral de confianza de operación por alumno (`notebooks/umbral_confianza.ipynb`)
+
+- Elegido en VALIDACIÓN (predicciones FP32 de los 12 alumnos, protocolo D6 en val), con el emparejamiento del ECE y
+  tres criterios fijados en `configs/umbral_confianza.yaml`: máximo F1 macro, máximo F2 macro (recomendado) y mayor
+  recall de baches con precisión de baches ≥ 0.50. Estabilidad: meseta (±0.01) e IC 95 % por bootstrap (B = 200).
+- Umbrales: F1 0.11–0.28 (cerca del 0.25 del estudio); F2 0.10–0.15; recall_D40 0.15–0.27.
+- Prueba (una sola vez), media de los 6 alumnos: con el umbral F2 frente a 0.25, F2 macro 0.316 → 0.359 (India) y
+  0.493 → 0.551 (Japón); recall de baches 0.343 → 0.473 y 0.506 → 0.613; precisión de baches 0.569 → 0.383 y
+  0.640 → 0.461. El F2 mejora en los 12 alumnos.
+- Salidas: `results/tables/umbral_confianza.csv`, `results/figures/umbral_confianza.png` y
+  `aplicacion_destilacion_yolo/data/umbrales.json` (valor por defecto del deslizador de la cámara, por modelo).

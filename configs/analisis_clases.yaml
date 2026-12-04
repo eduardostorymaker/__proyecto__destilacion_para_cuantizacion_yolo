@@ -1,0 +1,32 @@
+# Análisis por clase (descriptivo, posterior a ver test; ver protocol_deviations.csv, 2026-11-26).
+# python -m src.report.analisis_clases
+# No vuelve a correr ningún modelo: usa las predicciones de test ya guardadas (runs/*/eval/*/predictions.json, las
+# mismas de la mAP y el ECE) y las etiquetas reales del split test.
+#   1. Imágenes e instancias por clase (dataset_stats.csv).
+#   2. AP@0.5 y AP@0.5:0.95 por clase (metrics.csv) y su caída por cuantización.
+#   3. Matriz de confusión de detección y precisión, recall y F1 por clase (macro-F1 = media de las 4 clases).
+# Punto de operación de la matriz: el mismo del ECE (configs/eval.yaml): confianza ≥ 0.25; cada detección, de mayor a
+# menor confianza, se empareja con la caja real libre de mayor IoU (de cualquier clase) si IoU ≥ 0.5.
+#   - emparejada: celda [clase real, clase predicha] (diagonal = acierto; fuera de ella = confusión entre clases)
+#   - sin emparejar: falsa alarma → fila "fondo"; caja real sin detección: no detectada → columna "fondo"
+# Por clase c: TP = M[c,c]; FP = columna c − TP; FN = fila c − TP.
+
+datasets: {india: IN, japan: JP}
+conf_min: 0.25
+iou_min: 0.5
+motor: tensorrt                  # GPU, el motor de las hipótesis (D6)
+metodos:                         # precisión en metrics.csv → etiqueta
+  fp32: FP32
+  int8: PTQ INT8
+  qat_int8: QAT INT8
+grupos:                          # grupo → [etiqueta, métodos incluidos]
+  maestro: [Maestro, [fp32]]     # referencia; su INT8 colapsa (Tabla VI) y no se incluye
+  base: [Base, [fp32, int8, qat_int8]]
+  kd: [Destilado, [fp32, int8, qat_int8]]
+clase_sin: D10                   # macro sin esta clase (sensibilidad, D6)
+
+salidas:
+  tablas: {india: results/tables/analisis_clases, japan: results/japan/tables/analisis_clases}
+  figuras: results/figures/presentacion_final
+dpi: 200
+colores: {base: "#2a78d6", kd: "#eb6834", maestro: "#52514e", barra: "#2a78d6"}   # base/KD como en las figuras del paper
