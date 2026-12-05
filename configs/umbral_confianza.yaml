@@ -44,4 +44,4 @@ salidas:
   figura: results/figures/umbral_confianza.png
   tabla_conjunta: results/tables/umbral_confianza_nms.csv
   figura_conjunta: results/figures/umbral_confianza_nms.png
-  app: aplicacion_destilacion_yolo/data/umbrales.json    # umbral recomendado por modelo para la aplicación
+  app: ../aplicacion_destilacion_yolo/data/umbrales.json  # umbral recomendado por modelo para la aplicación (repositorio aparte, carpeta hermana de Codigo)

@@ -1322,3 +1322,11 @@ Latencia de inferencia (mediana; media ± d.e. de 3 semillas) y FPS = 1000 / lat
 - Aplicación: Cámara (video y foto) con deslizadores de confianza e IoU de NMS e interruptor de NMS entre clases, con
   el par recomendado por modelo (`data/umbrales.json`); en foto, el NMS se reaplica sin volver a ejecutar el modelo.
   Las cajas se dibujan de menor a mayor confianza (la etiqueta más confiable queda encima). Probado en Edge.
+
+## 2026-12-04 — Aplicación web movida a un repositorio aparte
+
+- La aplicación (`aplicacion_destilacion_yolo/`) pasó a la carpeta hermana `../aplicacion_destilacion_yolo`, con su
+  propio git (commit inicial `886ce53`) para publicarla en GitHub y desplegarla en Vercel. Incluye los 12 ONNX
+  (~121 MB), que este repositorio excluye.
+- Se borró de este repositorio. `scripts/preparar_datos.py` de la app lee este proyecto como carpeta hermana
+  (`../Codigo`, o `--repo`); `configs/umbral_confianza.yaml` escribe ahora `../aplicacion_destilacion_yolo/data/umbrales.json`.

@@ -573,7 +573,7 @@ md(r"""
 
 * `results/tables/umbral_confianza.csv`: umbrales de los tres criterios, estabilidad y desempeño en validación.
 * `results/tables/umbral_confianza_nms.csv` (+ `_prueba.csv`): combinación confianza × NMS por modelo.
-* `aplicacion_destilacion_yolo/data/umbrales.json`: par recomendado de cada modelo (confianza, IoU de NMS y tipo de
+* `../aplicacion_destilacion_yolo/data/umbrales.json` (repositorio de la aplicación): par recomendado de cada modelo (confianza, IoU de NMS y tipo de
   NMS), valores por defecto de la aplicación; incluye el umbral de la parte A.
 """)
 code(r'''
