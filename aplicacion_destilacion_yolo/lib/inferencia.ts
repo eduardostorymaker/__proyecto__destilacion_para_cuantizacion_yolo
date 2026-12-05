@@ -6,7 +6,7 @@
 
 import type * as OrtTipos from "onnxruntime-web";
 import type { CajaPred, ModeloInfo } from "@/lib/tipos";
-import { parametrosLetterbox, posprocesar } from "@/lib/yolo";
+import { aOriginal, candidatos, IOU_NMS, nms, parametrosLetterbox, type Letterbox, type OpcionesNms } from "@/lib/yolo";
 import { leerModelo } from "@/lib/almacen-modelos";
 
 const VERSION_ORT = "1.31.1"; // debe coincidir con package.json (los .wasm se sirven desde el CDN)
@@ -100,7 +100,9 @@ function preprocesar(fuente: Fuente) {
 }
 
 export interface Resultado {
-  detecciones: CajaPred[];
+  detecciones: CajaPred[]; // tras el umbral de confianza y el NMS, en coordenadas de la imagen original
+  candidatos: CajaPred[]; // antes del NMS (entrada 640), para volver a aplicar otro NMS sin ejecutar el modelo
+  letterbox: Letterbox;
   msPre: number;
   msInferencia: number;
   msPos: number;
@@ -112,17 +114,22 @@ export interface Resultado {
 const colas = new WeakMap<Sesion, Promise<unknown>>();
 
 /** Detecta daños en una imagen, fotograma de video o canvas. */
-export function detectar(s: Sesion, fuente: Fuente, conf = 0.25): Promise<Resultado> {
+export function detectar(
+  s: Sesion,
+  fuente: Fuente,
+  conf = 0.25,
+  opciones: OpcionesNms = { iou: IOU_NMS, agnostico: false },
+): Promise<Resultado> {
   const previa = colas.get(s) ?? Promise.resolve();
   const actual = previa.then(
-    () => ejecutar(s, fuente, conf),
-    () => ejecutar(s, fuente, conf),
+    () => ejecutar(s, fuente, conf, opciones),
+    () => ejecutar(s, fuente, conf, opciones),
   );
   colas.set(s, actual.catch(() => undefined));
   return actual;
 }
 
-async function ejecutar(s: Sesion, fuente: Fuente, conf: number): Promise<Resultado> {
+async function ejecutar(s: Sesion, fuente: Fuente, conf: number, opciones: OpcionesNms): Promise<Resultado> {
   const ort = await cargarOrt();
   const t0 = performance.now();
   const p = preprocesar(fuente);
@@ -133,11 +140,21 @@ async function ejecutar(s: Sesion, fuente: Fuente, conf: number): Promise<Result
   const datos = (await out.getData()) as Float32Array;
   const t2 = performance.now();
   const [, filas, n] = out.dims as number[];
-  const detecciones = posprocesar(datos, filas - 4, n, conf, p);
+  const cands = candidatos(datos, filas - 4, n, conf);
+  const letterbox = { r: p.r, izq: p.izq, arr: p.arr, w: p.w, h: p.h };
+  const detecciones = aOriginal(nms(cands, opciones), letterbox);
   const t3 = performance.now();
   tensor.dispose?.();
   out.dispose?.();
-  return { detecciones, msPre: t1 - t0, msInferencia: t2 - t1, msPos: t3 - t2, backend: s.backend };
+  return {
+    detecciones,
+    candidatos: cands,
+    letterbox,
+    msPre: t1 - t0,
+    msInferencia: t2 - t1,
+    msPos: t3 - t2,
+    backend: s.backend,
+  };
 }
 
 export { contarAciertos } from "@/lib/yolo";

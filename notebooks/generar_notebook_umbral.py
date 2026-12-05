@@ -365,11 +365,216 @@ PRUEBA.pivot_table(index=["dataset", "modelo"], columns="umbral", values=["valor
 ''')
 
 md(r"""
-## 7. Guardar
+# Parte B. Combinación óptima de confianza e IoU de NMS
+
+El NMS decide cuándo dos cajas son el mismo objeto: si se superponen con IoU ≥ el umbral de NMS, se queda la de mayor'''
+confianza. Con 0.7 (estudio) sobreviven duplicados del mismo daño; con un valor muy bajo se suprimen daños reales
+cercanos (baches contiguos, tramos de una grieta). Los dos parámetros interactúan, así que se buscan **juntos**:
+
+* rejilla de IoU de NMS (0.30 a 0.85) × rejilla de confianza (0.05 a 0.90), con NMS por clase y entre clases;
+* criterio **F2 macro** en validación; estabilidad con *bootstrap*; prueba una sola vez.
+
+**Inferencia una sola vez.** Cada imagen pasa por el modelo una vez (letterbox 640 × 640, FP32) y se guardan los
+candidatos anteriores al NMS (una clase por caja, la de mayor puntaje, como Ultralytics `predict` y la aplicación).
+Luego el NMS se aplica para cada valor de la rejilla, sin volver a ejecutar el modelo.
+""")
+code(r'''
+import cv2
+import torch
+import torchvision
+from ultralytics.data.augment import LetterBox
+
+NB = CFG["nms"]
+IOUS = np.round(np.arange(NB["iou"]["desde"], NB["iou"]["hasta"] + 1e-9, NB["iou"]["paso"]), 2)
+AGN = NB["agnostico"]
+DISPOSITIVO = "cuda" if torch.cuda.is_available() else "cpu"
+LB = LetterBox(new_shape=(640, 640), auto=False, stride=32)
+
+
+def candidatos_crudos(pt: Path, rutas: list) -> list:
+    """Salida del modelo antes del NMS, por imagen: cajas (entrada 640), confianza, clase y parámetros del letterbox."""
+    modelo = YOLO(str(pt)).model.to(DISPOSITIVO).float().eval()
+    out = []
+    with torch.inference_mode():
+        for ruta in rutas:
+            img = cv2.imread(str(ruta))
+            h, w = img.shape[:2]
+            r = min(640 / h, 640 / w)
+            izq, arr = round((640 - round(w * r)) / 2 - 0.1), round((640 - round(h * r)) / 2 - 0.1)
+            x = LB(image=img)[..., ::-1].transpose(2, 0, 1)                     # BGR → RGB, CHW
+            x = torch.from_numpy(np.ascontiguousarray(x)).to(DISPOSITIVO).float()[None] / 255
+            y = modelo(x)
+            y = (y[0] if isinstance(y, (list, tuple)) else y)[0].T             # (8400, 4 + nc)
+            conf, cls = y[:, 4:].max(1)
+            k = conf >= NB["conf_min_crudo"]
+            cx, cy, bw, bh = y[k, :4].unbind(1)
+            cajas = torch.stack([cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2], 1)
+            out.append({"cajas": cajas.cpu(), "conf": conf[k].cpu(), "cls": cls[k].cpu(), "r": r, "izq": izq, "arr": arr,
+                        "w": w, "h": h})
+    return out
+
+
+def aplicar_nms(c: dict, iou: float, agnostico: bool) -> np.ndarray:
+    """NMS (por clase o entre clases), máximo de detecciones y vuelta a coordenadas de la imagen original."""
+    if len(c["conf"]) == 0:
+        return np.zeros((0, 6))
+    grupos = torch.zeros_like(c["cls"]) if agnostico else c["cls"]
+    keep = torchvision.ops.batched_nms(c["cajas"], c["conf"], grupos, iou)[: NB["max_det"]]
+    b = c["cajas"][keep].numpy().copy()
+    b[:, [0, 2]] = np.clip((b[:, [0, 2]] - c["izq"]) / c["r"], 0, c["w"])
+    b[:, [1, 3]] = np.clip((b[:, [1, 3]] - c["arr"]) / c["r"], 0, c["h"])
+    return np.column_stack([c["cls"][keep].numpy(), c["conf"][keep].numpy(), b])
+
+
+CRUDOS_VAL = {}
+t0 = time.perf_counter()
+for ds in CFG["datasets"]:
+    d = DATOS[ds]["data"]
+    rutas = [Path(d["path"]) / d["val"] / f"{n}.jpg" for n in VAL[ds]["nombres"]]
+    for m in CFG["modelos"]:
+        CRUDOS_VAL[(ds, m)] = candidatos_crudos(RAIZ / DATOS[ds]["pt"][m], rutas)
+    print(f"{ds}: candidatos de validación de 6 modelos ({time.perf_counter() - t0:.0f} s)")
+''')
+
+code(r'''
+# Superficie de F2 macro: (NMS entre clases) × IoU de NMS × confianza, para cada modelo. Se guardan también las
+# detecciones emparejadas de cada configuración para el bootstrap.
+SUPERFICIE, EMPAREJADOS = {}, {}
+t0 = time.perf_counter()
+for ds in CFG["datasets"]:
+    gt_val = {n: g for n, g in zip(VAL[ds]["nombres"], [None] * len(VAL[ds]["nombres"]))}
+    d = DATOS[ds]["data"]
+    raiz = Path(d["path"])
+    gt = cargar_gt(raiz / d["val"], raiz / d["val"].replace("images", "labels"))
+    nombres = VAL[ds]["nombres"]
+    for m in CFG["modelos"]:
+        sup = np.zeros((len(AGN), len(IOUS), len(UMBRALES)))
+        for a, agn in enumerate(AGN):
+            for i, iou in enumerate(IOUS):
+                preds = {n: aplicar_nms(c, float(iou), agn) for n, c in zip(nombres, CRUDOS_VAL[(ds, m)])}
+                det = emparejar(gt, preds, nombres, CFG["iou_min"])
+                EMPAREJADOS[(ds, m, a, i)] = det
+                sup[a, i] = curvas(det, VAL[ds]["reales"], UMBRALES)["F2_macro"]
+        SUPERFICIE[(ds, m)] = sup
+    print(f"{ds}: superficie de 6 modelos ({time.perf_counter() - t0:.0f} s)")
+
+# Control: con NMS 0.7 por clase, la curva de F2 debe coincidir (casi) con la de la parte A, que usó las predicciones
+# del validador de Ultralytics (que admite varias clases por caja, multi_label=True)
+i07 = int(np.argmin(np.abs(IOUS - CFG["estudio"]["iou_nms"])))
+dif = max(np.abs(SUPERFICIE[k][0, i07] - CURVAS[k]["F2_macro"]).max() for k in SUPERFICIE)
+print(f"Control (NMS 0.7 por clase frente a la parte A): diferencia máxima de F2 macro = {dif:.4f}")
+''')
+
+md(r"""
+## B.1 Mejor combinación por modelo y estabilidad
+
+Se elige el par (IoU de NMS, confianza) y el tipo de NMS con mayor F2 macro en validación. La **meseta** cuenta los
+pares a ≤ 0.01 del máximo; el ***bootstrap*** (B = 200) repite la elección remuestreando las imágenes de validación.
+""")
+code(r'''
+def mejor_config(sup: np.ndarray) -> tuple:
+    a, i, j = np.unravel_index(int(np.argmax(sup)), sup.shape)
+    return a, i, j
+
+
+rng = np.random.default_rng(CFG["bootstrap"]["semilla"])
+filas, CONJUNTO = [], {}
+for ds in CFG["datasets"]:
+    n = len(VAL[ds]["nombres"])
+    conteos = [np.bincount(rng.integers(0, n, n), minlength=n).astype(float) for _ in range(CFG["bootstrap"]["B"])]
+    for m in CFG["modelos"]:
+        sup = SUPERFICIE[(ds, m)]
+        a, i, j = mejor_config(sup)
+        CONJUNTO[(ds, m)] = {"agnostico": bool(AGN[a]), "iou_nms": float(IOUS[i]), "conf": float(UMBRALES[j])}
+        mes = np.argwhere(sup >= sup.max() - CFG["tolerancia_meseta"])
+        boot_iou, boot_conf = [], []
+        for w in conteos:
+            sb = np.array([[curvas(EMPAREJADOS[(ds, m, aa, ii)], VAL[ds]["reales"], UMBRALES, w)["F2_macro"]
+                            for ii in range(len(IOUS))] for aa in range(len(AGN))])
+            ab, ib, jb = mejor_config(sb)
+            boot_iou.append(IOUS[ib]); boot_conf.append(UMBRALES[jb])
+        estudio_i = int(np.argmin(np.abs(IOUS - CFG["estudio"]["iou_nms"])))
+        solo_conf = ELEGIDOS[(ds, m)]["F2"]
+        filas.append({
+            "dataset": ds, "modelo": m,
+            "nms_entre_clases": AGN[a], "iou_nms": IOUS[i], "conf": UMBRALES[j], "F2_val": sup[a, i, j],
+            "IC95_iou_nms": f"[{np.percentile(boot_iou, 2.5):.2f}, {np.percentile(boot_iou, 97.5):.2f}]",
+            "IC95_conf": f"[{np.percentile(boot_conf, 2.5):.2f}, {np.percentile(boot_conf, 97.5):.2f}]",
+            "meseta_iou_nms": f"[{IOUS[mes[:, 1].min()]:.2f}, {IOUS[mes[:, 1].max()]:.2f}]",
+            "F2_val_solo_conf": sup[0, estudio_i, int(np.where(UMBRALES == solo_conf)[0][0])],
+            "F2_val_estudio": sup[0, estudio_i, int(np.where(UMBRALES == CFG["estudio"]["conf"])[0][0])],
+        })
+CONJ = pd.DataFrame(filas)
+CONJ.round(3)
+''')
+
+md(r"""
+## B.2 Superficie de F2 (NMS por clase)
+
+Cada panel es un modelo: eje horizontal, confianza; eje vertical, IoU de NMS; color, F2 macro en validación. La cruz
+marca el mejor par; el círculo, el del estudio (confianza 0.25, NMS 0.7).
+""")
+code(r'''
+fig, ejes = plt.subplots(len(CFG["datasets"]), len(CFG["modelos"]), figsize=(3.1 * len(CFG["modelos"]), 2.9 * len(CFG["datasets"])),
+                         sharex=True, sharey=True)
+for fila_ej, ds in zip(np.atleast_2d(ejes), CFG["datasets"]):
+    vmax = max(SUPERFICIE[(ds, m)][0].max() for m in CFG["modelos"])     # misma escala para los 6 modelos del dataset
+    for eje, m in zip(fila_ej, CFG["modelos"]):
+        sup = SUPERFICIE[(ds, m)][0]
+        im = eje.imshow(sup, origin="lower", aspect="auto", cmap="viridis", vmin=0, vmax=vmax,
+                        extent=[UMBRALES[0], UMBRALES[-1], IOUS[0] - 0.025, IOUS[-1] + 0.025])
+        c = CONJUNTO[(ds, m)]
+        eje.plot(c["conf"], c["iou_nms"], "x", color="white", ms=8, mew=2)
+        eje.plot(CFG["estudio"]["conf"], CFG["estudio"]["iou_nms"], "o", mfc="none", mec="white", ms=7)
+        eje.set_title(f"{ds} · {m.replace('student_', '')}" + (" (entre clases)" if c["agnostico"] else ""), fontsize=8)
+        eje.set_xlim(0.05, 0.6)
+    fila_ej[0].set_ylabel("IoU de NMS")
+    fig.colorbar(im, ax=fila_ej, shrink=0.9, label=f"F2 macro ({ds}, validación)")
+for eje in np.atleast_2d(ejes)[-1]:
+    eje.set_xlabel("Confianza")
+if ESCRIBIR_SALIDAS:
+    plt.savefig(RAIZ / CFG["salidas"]["figura_conjunta"], dpi=150, bbox_inches="tight")
+plt.show()
+''')
+
+md(r"""
+## B.3 Prueba (una sola vez): estudio, solo confianza y combinación
+
+Tres configuraciones por modelo, con la misma inferencia en prueba: la del estudio (confianza 0.25, NMS 0.7), la de
+la parte A (confianza F2, NMS 0.7) y la combinación de la parte B.
+""")
+code(r'''
+filas = []
+for ds in CFG["datasets"]:
+    d = DATOS[ds]["data"]
+    raiz = Path(d["path"])
+    gt = cargar_gt(raiz / d["test"], raiz / d["test"].replace("images", "labels"))
+    nombres = sorted(gt)
+    reales = cajas_reales(gt, nombres, len(CLASES))
+    rutas = [raiz / d["test"] / f"{n}.jpg" for n in nombres]
+    for m in CFG["modelos"]:
+        crudos = candidatos_crudos(RAIZ / DATOS[ds]["pt"][m], rutas)
+        c = CONJUNTO[(ds, m)]
+        configs = {"estudio (0.25 · NMS 0.7)": (CFG["estudio"]["conf"], CFG["estudio"]["iou_nms"], False),
+                   "solo confianza (F2 · NMS 0.7)": (ELEGIDOS[(ds, m)]["F2"], CFG["estudio"]["iou_nms"], False),
+                   "confianza + NMS (F2)": (c["conf"], c["iou_nms"], c["agnostico"])}
+        for nombre, (conf, iou, agn) in configs.items():
+            preds = {n: aplicar_nms(cc, iou, agn) for n, cc in zip(nombres, crudos)}
+            cv = curvas(emparejar(gt, preds, nombres, CFG["iou_min"]), reales, np.array([conf]))
+            filas.append({"dataset": ds, "modelo": m, "config": nombre, "conf": conf, "iou_nms": iou, "entre_clases": agn,
+                          "P_macro": cv["P_macro"][0], "R_macro": cv["R_macro"][0], "F1_macro": cv["F1_macro"][0],
+                          "F2_macro": cv["F2_macro"][0], "R_D40": cv["R"][I_BACHE][0], "P_D40": cv["P"][I_BACHE][0]})
+PRUEBA_B = pd.DataFrame(filas)
+PRUEBA_B.groupby(["dataset", "config"], sort=False)[["conf", "iou_nms", "P_macro", "R_macro", "F1_macro", "F2_macro", "R_D40", "P_D40"]].mean().round(3)
+''')
+
+md(r"""
+## 7. Guardar'''
 
 * `results/tables/umbral_confianza.csv`: umbrales de los tres criterios, estabilidad y desempeño en validación.
-* `aplicacion_destilacion_yolo/data/umbrales.json`: umbral recomendado de cada modelo (valor por defecto del
-  deslizador de confianza en la aplicación).
+* `results/tables/umbral_confianza_nms.csv` (+ `_prueba.csv`): combinación confianza × NMS por modelo.
+* `aplicacion_destilacion_yolo/data/umbrales.json`: par recomendado de cada modelo (confianza, IoU de NMS y tipo de
+  NMS), valores por defecto de la aplicación; incluye el umbral de la parte A.
 """)
 code(r'''
 if ESCRIBIR_SALIDAS:
@@ -379,11 +584,15 @@ if ESCRIBIR_SALIDAS:
     tabla["criterio_recomendado"] = crit
     (RAIZ / CFG["salidas"]["tabla"]).parent.mkdir(parents=True, exist_ok=True)
     tabla.round(4).to_csv(RAIZ / CFG["salidas"]["tabla"], index=False)
-    app = {f"{ds}-{m}": {"umbral": float(ELEGIDOS[(ds, m)][crit]), "criterio": crit,
+    CONJ.round(4).to_csv(RAIZ / CFG["salidas"]["tabla_conjunta"], index=False)
+    PRUEBA_B.round(4).to_csv(str(RAIZ / CFG["salidas"]["tabla_conjunta"]).replace(".csv", "_prueba.csv"), index=False)
+    app = {f"{ds}-{m}": {"umbral": CONJUNTO[(ds, m)]["conf"], "iou_nms": CONJUNTO[(ds, m)]["iou_nms"],
+                         "agnostico": CONJUNTO[(ds, m)]["agnostico"], "criterio": f"{crit} (confianza + NMS)",
+                         "umbral_solo_confianza": float(ELEGIDOS[(ds, m)][crit]),
                          "umbrales": {k: (None if np.isnan(v) else float(v)) for k, v in ELEGIDOS[(ds, m)].items()}}
            for ds in CFG["datasets"] for m in CFG["modelos"]}
     (RAIZ / CFG["salidas"]["app"]).write_text(json.dumps(app, indent=1), encoding="utf-8")
-    print("Guardado:", CFG["salidas"]["tabla"], "|", CFG["salidas"]["figura"], "|", CFG["salidas"]["app"])
+    print("Guardado:", CFG["salidas"]["tabla"], CFG["salidas"]["tabla_conjunta"], CFG["salidas"]["app"])
 ''')
 
 nb = nbf.v4.new_notebook()

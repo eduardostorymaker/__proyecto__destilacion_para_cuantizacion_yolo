@@ -21,6 +21,15 @@ clase_bache: D40
 bootstrap: {B: 200, semilla: 42}
 tolerancia_meseta: 0.01     # rango de umbrales cuyo puntaje queda a ≤ 0.01 del máximo
 
+# Búsqueda conjunta confianza × NMS (parte B del notebook). Se infiere una vez por imagen (letterbox 640, FP32, una
+# clase por caja como Ultralytics predict y la aplicación) y se aplica el NMS para cada valor de la rejilla.
+nms:
+  iou: {desde: 0.30, hasta: 0.85, paso: 0.05}
+  agnostico: [false, true]  # false: NMS por clase (estudio); true: también suprime cajas superpuestas de otra clase
+  max_det: 300
+  conf_min_crudo: 0.05      # candidatos guardados antes del NMS (= mínimo de la rejilla de confianza)
+estudio: {conf: 0.25, iou_nms: 0.7, agnostico: false}
+
 evaluacion:                 # mismo protocolo que D6, pero en el split de validación
   split: val
   imgsz: 640
@@ -33,4 +42,6 @@ salidas:
   ejecuciones: runs/notebook/umbral                      # predicciones de validación ({dataset}/{modelo})
   tabla: results/tables/umbral_confianza.csv
   figura: results/figures/umbral_confianza.png
+  tabla_conjunta: results/tables/umbral_confianza_nms.csv
+  figura_conjunta: results/figures/umbral_confianza_nms.png
   app: aplicacion_destilacion_yolo/data/umbrales.json    # umbral recomendado por modelo para la aplicación

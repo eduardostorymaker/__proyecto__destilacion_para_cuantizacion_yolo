@@ -1308,3 +1308,17 @@ Latencia de inferencia (mediana; media ± d.e. de 3 semillas) y FPS = 1000 / lat
   0.640 → 0.461. El F2 mejora en los 12 alumnos.
 - Salidas: `results/tables/umbral_confianza.csv`, `results/figures/umbral_confianza.png` y
   `aplicacion_destilacion_yolo/data/umbrales.json` (valor por defecto del deslizador de la cámara, por modelo).
+
+## 2026-12-04 — Combinación confianza × NMS por alumno (parte B de `notebooks/umbral_confianza.ipynb`)
+
+- Inferencia una vez por imagen (letterbox 640, FP32, una clase por caja) y NMS para cada valor de la rejilla
+  (IoU 0.30–0.85, por clase y entre clases) × confianza 0.05–0.90; F2 macro en VALIDACIÓN; bootstrap B = 200.
+  Control: con NMS 0.7 por clase reproduce la curva de la parte A (Δ F2 máx. 0.003).
+- Par elegido: confianza 0.05–0.14 e IoU de NMS 0.35–0.65 (casi siempre 0.40–0.55), NMS entre clases en 10 de 12.
+  La meseta de NMS es ancha (≈ 0.30–0.60): cualquier valor de ese rango rinde casi igual.
+- Prueba (una vez), media de los 6 alumnos, estudio → solo confianza → confianza + NMS: F2 macro 0.316 → 0.359 →
+  0.375 (India) y 0.493 → 0.552 → 0.578 (Japón); recall de baches 0.343 → 0.473 → 0.490 y 0.506 → 0.613 → 0.647;
+  precisión de baches 0.570 → 0.384 → 0.409 y 0.641 → 0.461 → 0.472. Mejora el F2 en los 12 alumnos.
+- Aplicación: Cámara (video y foto) con deslizadores de confianza e IoU de NMS e interruptor de NMS entre clases, con
+  el par recomendado por modelo (`data/umbrales.json`); en foto, el NMS se reaplica sin volver a ejecutar el modelo.
+  Las cajas se dibujan de menor a mayor confianza (la etiqueta más confiable queda encima). Probado en Edge.

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LeyendaClases } from "@/components/capa-cajas";
-import { DeslizadorConfianza } from "@/components/camara/deslizador-confianza";
+import { AjustesDeteccion, ajustesRecomendados, type Ajustes } from "@/components/camara/ajustes-deteccion";
 import { COLORES_CLASE, NOMBRES_CLASE, umbralRecomendado } from "@/lib/datos";
 import { detectar, obtenerSesion, type Sesion } from "@/lib/inferencia";
 import type { CajaPred, ModeloInfo } from "@/lib/tipos";
@@ -28,7 +28,8 @@ function dibujar(canvas: HTMLCanvasElement, video: HTMLVideoElement, dets: CajaP
   const oy = (rect.height - video.videoHeight * esc) / 2;
   ctx.lineWidth = 2.5;
   ctx.font = "600 13px var(--font-geist-sans), system-ui, sans-serif";
-  for (const [c, s, x1, y1, x2, y2] of dets) {
+  // De menor a mayor confianza: la etiqueta de la detección más confiable queda encima
+  for (const [c, s, x1, y1, x2, y2] of [...dets].sort((a, b) => a[1] - b[1])) {
     const color = COLORES_CLASE[c % COLORES_CLASE.length];
     const x = ox + x1 * esc;
     const y = oy + y1 * esc;
@@ -59,8 +60,8 @@ export function ModoVideo({
   autoIniciar: boolean;
   onActiva: (activa: boolean) => void;
 }) {
-  const recomendado = umbralRecomendado(modelo.id).umbral;
-  const [conf, setConf] = useState(recomendado);
+  const recomendado = ajustesRecomendados(umbralRecomendado(modelo.id));
+  const [ajustes, setAjustes] = useState<Ajustes>(recomendado);
   const [activa, setActiva] = useState(false);
   const [frontal, setFrontal] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,10 +70,10 @@ export function ModoVideo({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const flujoRef = useRef<MediaStream | null>(null);
   const corriendo = useRef(false);
-  const confRef = useRef(conf);
+  const ajustesRef = useRef(ajustes);
   useEffect(() => {
-    confRef.current = conf;
-  }, [conf]);
+    ajustesRef.current = ajustes;
+  }, [ajustes]);
 
   const detener = useCallback(() => {
     corriendo.current = false;
@@ -130,7 +131,8 @@ export function ModoVideo({
           continue;
         }
         try {
-          const r = await detectar(sesion, video, confRef.current);
+          const a = ajustesRef.current;
+          const r = await detectar(sesion, video, a.conf, { iou: a.iou, agnostico: a.agnostico });
           if (!corriendo.current) break;
           dibujar(canvas, video, r.detecciones);
           const ahora = performance.now();
@@ -204,7 +206,7 @@ export function ModoVideo({
                 <SwitchCamera /> {frontal ? "Frontal" : "Trasera"}
               </Button>
             </div>
-            <DeslizadorConfianza valor={conf} onCambio={setConf} recomendado={recomendado} />
+            <AjustesDeteccion valor={ajustes} onCambio={setAjustes} recomendado={recomendado} />
             {medidas && (
               <dl className="grid grid-cols-2 gap-y-1.5">
                 <dt className="text-muted-foreground">Inferencia</dt>

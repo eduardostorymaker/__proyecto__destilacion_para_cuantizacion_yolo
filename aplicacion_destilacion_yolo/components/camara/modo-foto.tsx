@@ -7,14 +7,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CapaCajas, LeyendaClases } from "@/components/capa-cajas";
-import { DeslizadorConfianza } from "@/components/camara/deslizador-confianza";
+import { AjustesDeteccion, ajustesRecomendados, type Ajustes } from "@/components/camara/ajustes-deteccion";
+import { aOriginal, nms } from "@/lib/yolo";
 import { COLORES_CLASE, NOMBRES_CLASE, umbralRecomendado } from "@/lib/datos";
 import { detectar, obtenerSesion, type Resultado } from "@/lib/inferencia";
 import type { ModeloInfo } from "@/lib/tipos";
 
 const CLASES = ["D00", "D10", "D20", "D40"];
-// Se detecta una vez con el umbral mínimo del deslizador y luego se filtra en pantalla: el resultado es el mismo
-// que detectar con cada umbral, porque el NMS solo suprime cajas con menor confianza que la que las suprime.
+// Se ejecuta el modelo una vez y se guardan los candidatos anteriores al NMS (confianza ≥ 0.05). Al mover los ajustes
+// se repite en pantalla el filtrado (confianza) y el NMS, sin volver a ejecutar el modelo: el resultado es el mismo
+// que detectar con esos ajustes (Ultralytics también filtra por confianza antes del NMS).
 const CONF_MINIMA = 0.05;
 
 interface Foto {
@@ -26,10 +28,12 @@ interface Foto {
 
 export function ModoFoto({ modelo, listo }: { modelo: ModeloInfo; listo: boolean }) {
   const [foto, setFoto] = useState<Foto | null>(null);
-  const recomendado = umbralRecomendado(modelo.id).umbral;
-  const [confPorModelo, setConfPorModelo] = useState<Record<string, number>>({});
-  const conf = confPorModelo[modelo.id] ?? recomendado;
-  const setConf = (v: number) => setConfPorModelo((c) => ({ ...c, [modelo.id]: v }));
+  const recomendado = ajustesRecomendados(umbralRecomendado(modelo.id));
+  // Ajustes por modelo: si el usuario los mueve, se recuerdan para ese modelo
+  const [ajustesPorModelo, setAjustesPorModelo] = useState<Record<string, Ajustes>>({});
+  const ajustes = ajustesPorModelo[modelo.id] ?? recomendado;
+  const setAjustes = (a: Ajustes) => setAjustesPorModelo((x) => ({ ...x, [modelo.id]: a }));
+  const conf = ajustes.conf;
   const [salida, setSalida] = useState<{ clave: string; r?: Resultado; error?: string } | null>(null);
   const [visor, setVisor] = useState(false); // vista previa de la cámara para tomar la foto
   const [frontal, setFrontal] = useState(false);
@@ -140,7 +144,15 @@ export function ModoFoto({ modelo, listo }: { modelo: ModeloInfo; listo: boolean
   const resultado = salida?.clave === clave ? salida.r : undefined;
   const error = salida?.clave === clave ? salida.error : undefined;
   const detectando = !!foto && listo && !resultado && !error;
-  const visibles = (resultado?.detecciones ?? []).filter((d) => d[1] >= conf);
+  const visibles = resultado
+    ? aOriginal(
+        nms(
+          resultado.candidatos.filter((d) => d[1] >= ajustes.conf),
+          { iou: ajustes.iou, agnostico: ajustes.agnostico },
+        ),
+        resultado.letterbox,
+      )
+    : [];
 
   const descargarAnotada = () => {
     const img = imgRef.current;
@@ -278,7 +290,7 @@ export function ModoFoto({ modelo, listo }: { modelo: ModeloInfo; listo: boolean
                 Descargue el modelo elegido para analizar fotos.
               </p>
             )}
-            <DeslizadorConfianza valor={conf} onCambio={setConf} recomendado={recomendado} />
+            <AjustesDeteccion valor={ajustes} onCambio={setAjustes} recomendado={recomendado} />
             {resultado && (
               <dl className="grid grid-cols-2 gap-y-1.5">
                 <dt className="text-muted-foreground">Daños detectados</dt>

@@ -1,11 +1,12 @@
 // Posprocesado de YOLO11 (sin dependencias del navegador, para poder probarlo en Node).
 // Salida del modelo: [1, 4 + nc, N] con (cx, cy, w, h) en píxeles de la entrada 640 × 640 y nc puntajes de clase
-// (ya con sigmoide). Igual que Ultralytics: clase de mayor puntaje, umbral de confianza, NMS por clase (IoU 0.7),
-// máximo 300 detecciones y cajas devueltas a la imagen original deshaciendo el letterbox.
+// (ya con sigmoide). Igual que Ultralytics predict: una clase por caja (la de mayor puntaje), umbral de confianza,
+// NMS por clase (o entre clases), máximo 300 detecciones y cajas devueltas a la imagen original.
+// Se separa en candidatos → NMS → coordenadas originales para poder cambiar el NMS sin volver a ejecutar el modelo.
 
 import type { CajaPred, CajaReal } from "./tipos";
 
-export const IOU_NMS = 0.7;
+export const IOU_NMS = 0.7; // valor del estudio (Ultralytics por defecto)
 export const MAX_DET = 300;
 
 export interface Letterbox {
@@ -14,6 +15,11 @@ export interface Letterbox {
   arr: number; // relleno arriba
   w: number; // ancho original
   h: number; // alto original
+}
+
+export interface OpcionesNms {
+  iou: number;
+  agnostico: boolean; // true: suprime también cajas superpuestas de otra clase
 }
 
 /** Parámetros del letterbox de Ultralytics (centrado) para una imagen w × h y entrada tam × tam. */
@@ -34,8 +40,9 @@ export function iou(a: CajaPred, b: CajaPred) {
   return inter / Math.max(area(a) + area(b) - inter, 1e-9);
 }
 
-export function posprocesar(salida: Float32Array, nc: number, n: number, conf: number, lb: Letterbox): CajaPred[] {
-  const candidatos: CajaPred[] = [];
+/** Cajas con confianza ≥ conf, en coordenadas de la entrada 640, ordenadas de mayor a menor confianza. */
+export function candidatos(salida: Float32Array, nc: number, n: number, conf: number): CajaPred[] {
+  const out: CajaPred[] = [];
   for (let a = 0; a < n; a++) {
     let mejor = 0;
     let clase = 0;
@@ -51,17 +58,25 @@ export function posprocesar(salida: Float32Array, nc: number, n: number, conf: n
     const cy = salida[n + a];
     const bw = salida[2 * n + a];
     const bh = salida[3 * n + a];
-    // NMS en coordenadas de la entrada (como Ultralytics); se pasan a la imagen original después
-    candidatos.push([clase, mejor, cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2]);
+    out.push([clase, mejor, cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2]);
   }
-  candidatos.sort((a, b) => b[1] - a[1]);
+  return out.sort((x, y) => y[1] - x[1]);
+}
+
+/** NMS voraz sobre cajas ordenadas por confianza (por clase, o entre clases si `agnostico`). */
+export function nms(cajas: CajaPred[], { iou: umbral, agnostico }: OpcionesNms, maxDet = MAX_DET): CajaPred[] {
   const elegidas: CajaPred[] = [];
-  for (const c of candidatos) {
-    if (elegidas.length >= MAX_DET) break;
-    if (elegidas.every((e) => e[0] !== c[0] || iou(e, c) < IOU_NMS)) elegidas.push(c);
+  for (const c of cajas) {
+    if (elegidas.length >= maxDet) break;
+    if (elegidas.every((e) => (!agnostico && e[0] !== c[0]) || iou(e, c) < umbral)) elegidas.push(c);
   }
+  return elegidas;
+}
+
+/** De coordenadas de la entrada 640 a la imagen original (deshace el letterbox y recorta a los bordes). */
+export function aOriginal(cajas: CajaPred[], lb: Letterbox): CajaPred[] {
   const lim = (v: number, max: number) => Math.min(Math.max(v, 0), max);
-  return elegidas.map(([c, s, x1, y1, x2, y2]) => [
+  return cajas.map(([c, s, x1, y1, x2, y2]) => [
     c,
     s,
     lim((x1 - lb.izq) / lb.r, lb.w),
@@ -69,6 +84,18 @@ export function posprocesar(salida: Float32Array, nc: number, n: number, conf: n
     lim((x2 - lb.izq) / lb.r, lb.w),
     lim((y2 - lb.arr) / lb.r, lb.h),
   ]);
+}
+
+/** Candidatos → NMS → imagen original (por defecto, el NMS del estudio: IoU 0.7 por clase). */
+export function posprocesar(
+  salida: Float32Array,
+  nc: number,
+  n: number,
+  conf: number,
+  lb: Letterbox,
+  opciones: OpcionesNms = { iou: IOU_NMS, agnostico: false },
+): CajaPred[] {
+  return aOriginal(nms(candidatos(salida, nc, n, conf), opciones), lb);
 }
 
 /** Aciertos con el mismo emparejamiento del estudio (voraz por confianza, IoU ≥ 0.5, misma clase). */

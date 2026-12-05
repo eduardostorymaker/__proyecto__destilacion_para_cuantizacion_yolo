@@ -98,11 +98,15 @@ export function VistaModelos() {
                         {textoMap(m)} · AP bache {m.metricas.AP50_D40.toFixed(3)} ·{" "}
                         {formatoMB(m.bytes)}
                         <span className="mt-1 block text-xs">
-                          Umbral recomendado{" "}
+                          Recomendado: confianza{" "}
                           <span className="tabular-nums font-medium text-primary">
                             {umbralRecomendado(m.id).umbral.toFixed(2)}
                           </span>{" "}
-                          (F2 en validación)
+                          · NMS{" "}
+                          <span className="tabular-nums font-medium text-primary">
+                            {umbralRecomendado(m.id).iouNms.toFixed(2)}
+                          </span>
+                          {umbralRecomendado(m.id).agnostico ? " entre clases" : ""} (F2 en validación)
                         </span>
                       </CardDescription>
                     </CardHeader>

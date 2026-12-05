@@ -40,7 +40,8 @@ export function CapaCajas({
           data-clase={clases[c]}
         />
       ))}
-      {predichas.map(([c, s, x1, y1, x2, y2], i) => {
+      {/* De menor a mayor confianza: la etiqueta de la detección más confiable queda encima */}
+      {[...predichas].sort((a, b) => a[1] - b[1]).map(([c, s, x1, y1, x2, y2], i) => {
         const color = COLORES_CLASE[c % COLORES_CLASE.length];
         const texto = `${clases[c]} ${s.toFixed(2)}`;
         const anchoTexto = texto.length * letra * 0.56 + letra * 0.5;

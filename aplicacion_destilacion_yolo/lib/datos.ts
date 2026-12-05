@@ -10,16 +10,26 @@ export const RESUMEN = resumenJson as unknown as Resumen;
 
 // Umbral de confianza recomendado de cada modelo, elegido en VALIDACIÓN (notebooks/umbral_confianza.ipynb)
 interface UmbralModelo {
-  umbral: number;
+  umbral: number; // confianza recomendada
+  iou_nms?: number; // IoU de NMS recomendado (búsqueda conjunta)
+  agnostico?: boolean; // NMS entre clases
   criterio: string;
+  umbral_solo_confianza?: number;
   umbrales: Record<string, number | null>;
 }
 const UMBRALES_MODELO = umbralesJson as Record<string, UmbralModelo>;
 export const UMBRAL_ESTUDIO = 0.25;
+export const IOU_NMS_ESTUDIO = 0.7;
 
-/** Umbral recomendado para un modelo (criterio F2 en validación); 0.25 si no hay dato. */
+/** Configuración recomendada de un modelo (F2 en validación): confianza, IoU de NMS y tipo de NMS. */
 export function umbralRecomendado(id: string) {
-  return UMBRALES_MODELO[id] ?? { umbral: UMBRAL_ESTUDIO, criterio: "estudio", umbrales: {} };
+  const u = UMBRALES_MODELO[id];
+  return {
+    umbral: u?.umbral ?? UMBRAL_ESTUDIO,
+    iouNms: u?.iou_nms ?? IOU_NMS_ESTUDIO,
+    agnostico: u?.agnostico ?? false,
+    criterio: u?.criterio ?? "estudio",
+  };
 }
 
 export const DATASETS: { id: Dataset; etiqueta: string }[] = [
