@@ -6,6 +6,7 @@ Genera, dentro de aplicacion_destilacion_yolo/:
   data/resumen.json                        métricas oficiales (metrics.csv), eficiencia, hipótesis y datos por clase
   public/galeria/{dataset}/*.jpg           ≥ 30 fotos de prueba (las de más aciertos)
   data/galeria.json                        por foto: tamaño, cajas reales y predicciones oficiales de los 6 alumnos
+  public/figuras/*.png                     figuras de presentacion_final.md (results/figures/presentacion_final/)
 
 Selección de la galería (regla fija): F1 por imagen = 2·aciertos / (detecciones + cajas reales), con confianza ≥ 0.25 e
 IoU ≥ 0.5 (mismo emparejamiento que el ECE), promediado sobre los 6 alumnos TensorRT FP32 de su dataset; solo imágenes
@@ -120,6 +121,17 @@ def aciertos(g: np.ndarray, p: np.ndarray) -> int:
 
 # ------------------------------------------------------------------ principal
 
+def copiar_figuras() -> None:
+    """Copia las figuras de presentacion_final.md (PNG) a public/figuras/ para la página de resumen."""
+    origen = RAIZ / "results" / "figures" / "presentacion_final"
+    destino = APP / "public" / "figuras"
+    destino.mkdir(parents=True, exist_ok=True)
+    pngs = sorted(origen.glob("*.png"))
+    for f in pngs:
+        shutil.copy2(f, destino / f.name)
+    print(f"public/figuras/: {len(pngs)} figuras de {origen.relative_to(RAIZ)}")
+
+
 def main() -> None:
     modelos, galeria, resumen = [], [], {"datasets": {}}
     for ds, etq in DATASETS.items():
@@ -202,6 +214,7 @@ def main() -> None:
         print(f"{etq}: {len(elegidas)} fotos (F1 medio {np.mean([puntaje[n] for n in elegidas]):.2f}; "
               f"clases presentes {sorted({clases[int(c)] for n in elegidas for c in gt[n]['cajas'][:, 0]})})")
 
+    copiar_figuras()
     (APP / "data").mkdir(exist_ok=True)
     for nombre, obj in (("modelos", modelos), ("galeria", galeria), ("resumen", resumen)):
         (APP / "data" / f"{nombre}.json").write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")

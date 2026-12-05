@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Figura } from "@/components/figuras-estudio";
 import { DATASETS, ETIQUETA_METODO, NOMBRES_CLASE, RESUMEN } from "@/lib/datos";
 import type { Dataset, FilaMetrica, ResumenDataset } from "@/lib/tipos";
 
@@ -311,6 +312,14 @@ function SeccionDataset({ id, r }: { id: Dataset; r: ResumenDataset }) {
           </CardContent>
         </Card>
       </div>
+
+      <div className="space-y-1 pt-2">
+        <span className="etiqueta-seccion">Análisis por clase · {id === "india" ? "India" : "Japón"}</span>
+        <h3 className="text-lg font-semibold tracking-tight">¿En qué clases acierta y qué errores comete?</h3>
+      </div>
+      <Figura id="ap_por_clase" dataset={id} />
+      <Figura id="confusion" dataset={id} />
+      <Figura id="prf_por_clase" dataset={id} />
     </div>
   );
 }
@@ -376,6 +385,14 @@ export function VistaResumen() {
 
       <section className="space-y-4">
         <div className="space-y-1">
+          <span className="etiqueta-seccion">Dataset</span>
+          <h2 className="text-xl font-semibold tracking-tight">Dos datasets con distribuciones opuestas</h2>
+        </div>
+        <Figura id="distribucion_clases" />
+      </section>
+
+      <section className="space-y-4">
+        <div className="space-y-1">
           <span className="etiqueta-seccion">Resultados por dataset</span>
           <h2 className="text-xl font-semibold tracking-tight">Detalle de los modelos</h2>
         </div>
@@ -393,6 +410,24 @@ export function VistaResumen() {
             </TabsContent>
           ))}
         </Tabs>
+      </section>
+
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <span className="etiqueta-seccion">Hipótesis · India y Japón</span>
+          <h2 className="text-xl font-semibold tracking-tight">Gráficas de los contrastes</h2>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            Bootstrap pareado (1 000 remuestreos) por dataset; confirmatorias con corrección de Holm. Ningún resultado
+            se replica entre los dos datasets.
+          </p>
+        </div>
+        <Figura id="bosque_hipotesis" />
+        <Figura id="bootstrap_confirmatorias" />
+        <Figura id="descomposicion_h2" />
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Figura id="perdida_por_semilla" />
+          <Figura id="ece_por_semilla" />
+        </div>
       </section>
     </div>
   );

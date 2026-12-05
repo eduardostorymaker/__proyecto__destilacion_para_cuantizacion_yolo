@@ -10,12 +10,14 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CapaCajas, LeyendaClases } from "@/components/capa-cajas";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useEstadosModelos } from "@/lib/almacen-modelos";
-import { DATASETS, GALERIA, MEJORES, MODELOS, NOMBRES_CLASE } from "@/lib/datos";
+import { DATASETS, GALERIA, IOU_NMS_ESTUDIO, MEJORES, MODELOS, NOMBRES_CLASE, UMBRAL_ESTUDIO } from "@/lib/datos";
 import { contarAciertos, detectar, obtenerSesion, type Resultado } from "@/lib/inferencia";
 import type { Dataset } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
 
 const CLASES = ["D00", "D10", "D20", "D40"];
+// La galería usa el punto de operación del estudio (el mismo de las métricas oficiales y del ECE)
+const NMS_GALERIA = { iou: IOU_NMS_ESTUDIO, agnostico: false };
 
 export function VistaGaleria() {
   const [dataset, setDataset] = useState<Dataset>("india");
@@ -66,7 +68,7 @@ export function VistaGaleria() {
     pedida.current = clave;
     try {
       const s = await obtenerSesion(modelo);
-      const r = await detectar(s, img, 0.25);
+      const r = await detectar(s, img, UMBRAL_ESTUDIO, NMS_GALERIA);
       setSalida({ clave, r });
     } catch (e) {
       pedida.current = null;
@@ -197,6 +199,12 @@ export function VistaGaleria() {
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
                 <dt className="text-muted-foreground">Fuente</dt>
                 <dd className="text-right font-medium">{verOficial || !listo ? "Oficial (TensorRT)" : "Este dispositivo"}</dd>
+                <dt className="text-muted-foreground">Confianza mínima</dt>
+                <dd className="text-right font-medium tabular-nums">{UMBRAL_ESTUDIO.toFixed(2)}</dd>
+                <dt className="text-muted-foreground">IoU de NMS</dt>
+                <dd className="text-right font-medium tabular-nums">{IOU_NMS_ESTUDIO.toFixed(2)}</dd>
+                <dt className="text-muted-foreground">Tipo de NMS</dt>
+                <dd className="text-right font-medium">Por clase</dd>
                 <dt className="text-muted-foreground">Detecciones</dt>
                 <dd className="text-right font-medium tabular-nums">{predichas.length}</dd>
                 <dt className="text-muted-foreground">Aciertos</dt>
@@ -238,8 +246,11 @@ export function VistaGaleria() {
 
           <Card size="sm">
             <CardContent className="text-xs text-muted-foreground">
-              Las detecciones del navegador pueden diferir levemente de las oficiales: el redimensionado de la imagen y
-              el motor de cálculo no son idénticos a los de Ultralytics y TensorRT.
+              Todas las fotos se analizan con la configuración del estudio: confianza ≥ {UMBRAL_ESTUDIO.toFixed(2)} y NMS con
+              IoU {IOU_NMS_ESTUDIO.toFixed(2)} por clase (el mismo punto de operación de las métricas y del ECE). Los
+              valores recomendados por modelo se pueden probar en la sección Cámara. Las detecciones del navegador pueden
+              diferir levemente de las oficiales: el redimensionado de la imagen y el motor de cálculo no son idénticos a
+              los de Ultralytics y TensorRT.
             </CardContent>
           </Card>
         </div>
