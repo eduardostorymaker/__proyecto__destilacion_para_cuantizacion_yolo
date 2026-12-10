@@ -71,9 +71,14 @@ detecciones:
     salida: results/figures/detecciones_paper   # .png y .pdf
     ancho_pulgadas: 7.0        # \textwidth del apéndice a una columna
     alto_pulgadas: 5.2
+  por_dataset:                 # salidas de la réplica (--dataset japan): no sobrescriben las de India
+    japan:
+      salida: results/japan/figures/presentacion
+      tabla: results/japan/tables/detecciones_seleccion.csv
+      paper: {salida: results/japan/figures/detecciones_paper}
   comparaciones:               # nombre: [titulo, [grupo, formato, precision] del modelo A, ídem del modelo B]
-    kd_ptq: ["Base y KD con PTQ INT8 (P2, P3)", [base, tensorrt, int8], [kd, tensorrt, int8]]
-    kd_qat: ["Base y KD con QAT INT8 (P5)", [base, tensorrt, qat_int8], [kd, tensorrt, qat_int8]]
+    kd_ptq: ["Base y destilado con PTQ INT8 (P2, P3)", [base, tensorrt, int8], [kd, tensorrt, int8]]
+    kd_qat: ["Base y destilado con QAT INT8 (P5)", [base, tensorrt, qat_int8], [kd, tensorrt, qat_int8]]
 
 # Figura del pipeline para el paper (python -m src.report.figura_pipeline): diagrama a lo ancho de la página
 # (figure* de IEEE, \textwidth ≈ 7.16 in). Los conteos son de diseño (iguales en IN y JP), no resultados.

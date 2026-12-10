@@ -36,7 +36,7 @@ CLASES = ["D00", "D10", "D20", "D40"]
 # Paleta categórica de las figuras de la presentación (clases = slots 1–4 en orden fijo)
 COLOR_CLASE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 TINTA, TINTA_2 = "#0b0b0b", "#52514e"
-NOMBRE_GRUPO = {"base": "Base", "kd": "KD", "maestro": "Maestro"}
+NOMBRE_GRUPO = {"base": "Base", "kd": "Destilado", "maestro": "Maestro"}
 NOMBRE_PREC = {"fp32": "FP32", "fp16": "FP16", "int8": "PTQ INT8", "mopt_int8": "PTQ-MO INT8", "qat_int8": "QAT INT8"}
 
 
@@ -143,6 +143,7 @@ def figura_paper(imagenes, ext, gt, preds, claves, m, semillas, manejadores) -> 
                fontsize=6.5)
     fig.tight_layout(rect=(0, 0.03, 1, 1), h_pad=0.6, w_pad=0.3)
     salida = resolver_ruta(cp["salida"])
+    salida.parent.mkdir(parents=True, exist_ok=True)
     for ext_ in ("png", "pdf"):
         fig.savefig(salida.with_suffix(f".{ext_}"), dpi=300, facecolor="white", bbox_inches="tight")
     plt.close(fig)
@@ -153,6 +154,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     agregar_argumento(ap)
     a = ap.parse_args()
+    # Salidas propias de la réplica (configs/report.yaml, detecciones.por_dataset), para no sobrescribir India
+    extra = CFG.get("por_dataset", {}).get(a.dataset, {})
+    CFG.update({k: v for k, v in extra.items() if k != "paper"})
+    CFG["paper"] = {**CFG["paper"], **extra.get("paper", {})}
     ev = cargar_yaml(ruta_config("eval.yaml", a.dataset))
     d = cargar_yaml(ev["data"])
     raiz = Path(d["path"])
@@ -190,7 +195,8 @@ def main() -> None:
             g_ = gt[img_n]
             fig, ejes = plt.subplots(1, 3, figsize=(13.5, 5.0))
             dibujar(ejes[0], img, g_, None)
-            ejes[0].set_title(f"Verdad de terreno · {len(g_)} cajas\nMétricas: prueba completa (1 166 imágenes)\n"
+            n_prueba = f"{len(gt):,}".replace(",", " ")
+            ejes[0].set_title(f"Verdad de terreno · {len(g_)} cajas\nMétricas: prueba completa ({n_prueba} imágenes)\n"
                               f"ΔmAP = FP32 − cuantizado (mismo motor)", fontsize=11, color=TINTA)
             for eje, (g, f, p) in zip(ejes[1:], (A, B)):
                 clave = claves[(g, f, p)]
@@ -223,6 +229,7 @@ def main() -> None:
 
     figura_paper(imagenes, ext, gt, preds, claves, m, semillas, manejadores)
     tabla = resolver_ruta(CFG["tabla"])
+    tabla.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(filas_csv).to_csv(tabla, index=False)
     print(f"Tabla: {tabla}")
 

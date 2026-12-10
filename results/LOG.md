@@ -1330,3 +1330,77 @@ Latencia de inferencia (mediana; media ± d.e. de 3 semillas) y FPS = 1000 / lat
   (~121 MB), que este repositorio excluye.
 - Se borró de este repositorio. `scripts/preparar_datos.py` de la app lee este proyecto como carpeta hermana
   (`../Codigo`, o `--repo`); `configs/umbral_confianza.yaml` escribe ahora `../aplicacion_destilacion_yolo/data/umbrales.json`.
+
+## 2026-12-09 — Paper: revisión de referencias (menos preprints, más Q1/Q2)
+
+- Respaldo: `paper/main_antes_referencias_20261209.tex`, `paper/refs_antes_referencias_20261209.bib`,
+  `paper/figures/prisma_flujo_antes_20261209.pdf`.
+- Retiradas: nagel (white paper, arXiv), krishnamoorthi (white paper, arXiv), khanam (arXiv) y cong (sin DOI).
+- Corregidas (eran ponencias revisadas citadas como arXiv): polino, mishra y micikevicius (ICLR 2018, verificadas en el
+  índice oficial) y guo2017 (ICML 2017, PMLR 70). Se mantienen como preprints hinton (fundacional) y karjol (antecedente
+  directo).
+- Agregadas, verificadas en Crossref: arya2021 (Autom. Constr.), deng2020 (Proc. IEEE), liang2021 (Neurocomputing),
+  nagel2019 (ICCV), li2019fqn (CVPR), sapkota2025 (Artif. Intell. Rev.), wang2022 (IEEE TPAMI), kim2025 (IEEE Access),
+  silvafilho2023 (Mach. Learn.), kuppers2020 (CVPRW) y pham2020 (ASE). Total: 52 referencias.
+- PRISMA: Cong et al. se excluyó en texto completo con el criterio nuevo E8 (fuente sin DOI verificable, añadido tras el
+  cribado): 9 estudios incluidos. Diagrama regenerado con `python -m src.report.prisma_flujo` (`configs/prisma.yaml`).
+- Contenido nuevo apoyado en las referencias: transferibilidad entre países (Arya), dificultad de cuantizar detectores
+  (Li), calibración del maestro y eficacia de la destilación (Kim; con el ECE del maestro, Tabla V), ECE en detección
+  como precisión por intervalo (Küppers), sensibilidad de MinMax a valores extremos (Gholami) y variabilidad entre
+  entrenamientos (Pham). El contenido llega a la página 13 (límite 14).
+
+## 2026-12-09 — Paper: revisión de Resultados, Discusión y Conclusiones
+
+- Cada cifra se verificó contra metrics.csv, hypothesis_tests.csv, exploratory.csv, analisis_clases/,
+  sensibilidad_calibracion.csv, efficiency(_reps).csv y activaciones_maestro_alumno.csv.
+- Resultados: textos más cortos por tema. Tabla IV con columna de recall (punto de máximo F1). El maestro pasó a una
+  subsección propia (V-E, sensibilidad del maestro). Se eliminó el análisis por clase (Tabla VII): lo ligado al OE2
+  (recall de los baches con PTQ y QAT) pasó a V-B. Correcciones: OpenVINO del maestro medido en validación (0.331 →
+  0.330), falsas alarmas 37–47 %, latencia de la cuantización explícita +16–17 % (no 15 %), variación entre semillas en
+  Japón «0.010 frente a 0.002» (no «cinco veces»).
+- Discusión: 8 temas sin referencias externas; limitaciones nuevas: sin datos públicos anotados de vías peruanas o
+  latinoamericanas, y resultados ligados a la pila de hardware y software (solo el ONNX es portable).
+- Conclusiones: respuesta a las preguntas, recomendaciones de despliegue y trabajo futuro (incluye datos peruanos).
+- Bibliografía: 50 referencias (salieron cho y pham2020, que solo se citaban en la Discusión). Agradecimientos con la
+  declaración de uso de IA (Claude, Anthropic), según la política de IEEE. Contenido hasta la página 12.
+
+## 2026-12-09 — Paper: Apéndice E (ejemplos de detección en Japón)
+
+- `python -m src.report.figura_detecciones --dataset japan` (WSL). El script ahora escribe las salidas de la réplica en
+  `results/japan/` (configs/report.yaml, detecciones.por_dataset) y no sobrescribe las de India.
+- Misma regla que India: semilla con la mAP@0.5 mediana en TRT FP32 (base s1, KD s1); imágenes por F1 medio de los 4
+  modelos mostrados, entre las 343 imágenes de prueba con ≥ 3 cajas reales (F1 de 0 a 1, mediana 0.50, p10 0.127;
+  26 con F1 = 0). Alta: Japan_002239 (1.00); media: Japan_001994 (0.50); baja: Japan_000920 (0.125).
+- Figura `results/japan/figures/detecciones_paper.{png,pdf}` → `paper/figures/detecciones_paper_japon.pdf`; tabla
+  `results/japan/tables/detecciones_seleccion.csv`. Apéndice D renombrado «Ejemplos de detección en India».
+
+## 2026-12-09 — Paper: resumen reestructurado y consistencia del resto de secciones
+
+- Resumen: ~245 palabras, en el orden contexto → brecha → objetivo → método → resultados (P1, P3, P4, P5) → hallazgo
+  principal → recomendación.
+- Verificados contra el repo: Tabla I (env_check.json, engines.csv), horas de GPU (compute_budget.csv), limpieza de
+  datos (data_audit.csv), selección del maestro y piloto de λ (LOG), criterio del mejor punto de control (fitness de
+  Ultralytics 8.4.164 = mAP@0.5:0.95), capas INT8 y control de consistencia.
+- Corregido: frase incompleta de MSRD-DET (III-A); «clases minoritarias como los baches» → «clases poco
+  representadas» (en India los baches son la clase mayoritaria); IV-E alineado con lo que se reporta (AP de los baches;
+  precisión global y recall de los baches); el maestro solo se cuantizó con TensorRT (IV-D); V-C aclara que la
+  subconfianza difiere de la sobreconfianza habitual en clasificación; RDD2022 «se liberó» en 2022.
+
+## 2026-12-09 — Figuras: «KD» → «destilado»
+
+- Revisadas las Fig. 2 (mAP según el método de cuantización) y 3 (bosque): sus valores coinciden con metrics.csv y
+  hypothesis_tests.csv.
+- Terminología unificada con el texto: eje de la Fig. 3 («favorece al destilado») y paneles de las figuras de los
+  Apéndices D y E («Destilado s…»). Regeneradas con `python -m src.report.figuras_hipotesis` y
+  `python -m src.report.figura_detecciones --dataset {india,japan}` (mismas semillas e imágenes) y copiadas a
+  paper/figures; figuras de la app actualizadas con `preparar_datos.py --solo-ajuste`.
+
+## 2026-12-09 — Limpieza de la carpeta `notebooks/`
+- Se eliminaron los scripts que no son notebooks (`generar_notebook.py`, `generar_notebook_umbral.py`,
+  `probar_notebook.py`) para que quien revise la carpeta solo vea los dos notebooks. Desde ahora los notebooks se
+  editan directamente; los generadores quedan en el historial de git (último commit: `82ddcb1`).
+
+## 2026-12-09 — README reescrito
+- Nuevo orden: problemática y objetivos → estructura del proyecto → pipeline → metodología → consideraciones en cada
+  etapa → hiperparámetros → resultados → conclusiones; luego entorno, notebooks, reproducibilidad, licencia y
+  créditos. Resultados y conclusiones alineados con el paper revisado (P1–P5, recall de baches, umbral de operación).

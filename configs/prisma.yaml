@@ -1,0 +1,19 @@
+# Diagrama de flujo PRISMA 2020 de la búsqueda de antecedentes (paper, Apéndice B). Conteos del cribado
+# (Prisma/cribado_prisma.xlsx). 2026-12-09: se añadió E8 (fuente sin DOI verificable), que excluyó a Cong et al.
+identificacion: {scopus: 250, otros: 0, duplicados: 0, automatizacion: 0, otras_razones: 0}
+cribado_titulo_resumen:
+  cribados: 250
+  excluidos:                       # código: [etiqueta, n]
+    E1: ["Revisión, reto o art. de datos", 5]
+    E2: ["Fuera del dominio vial", 1]
+    E3: ["No es detección por cajas", 8]
+    E4: ["El detector no es YOLO", 31]
+    E5: ["Sin KD, cuantización ni India/Japón", 164]
+recuperacion: {buscados: 41, no_recuperados: 16}   # no recuperados = E7
+texto_completo:
+  evaluados: 25
+  excluidos:
+    E6: ["Sin mAP/F1 del caso relevante", 15]
+    E8: ["Sin DOI verificable (añadido tras el cribado)", 1]
+incluidos: {estudios: 9, informes: 9}
+salida: paper/figures/prisma_flujo.pdf

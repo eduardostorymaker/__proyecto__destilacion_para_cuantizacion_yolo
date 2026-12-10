@@ -1,0 +1,13 @@
+comparacion,imagen,regla,f1_medio_imagen,modelo,mAP50_prueba,dmAP50_vs_fp32,ECE_prueba,AP50_D40_prueba,f1_modelo,n_gt,detecciones,aciertos,falsos_positivos,sin_detectar
+kd_ptq,Japan_002239,alta,1.0,student_base_s1_tensorrt_int8,0.50547,0.01201,0.07941,0.58834,1.0,4,4,4,0,0
+kd_ptq,Japan_002239,alta,1.0,student_kd_s1_tensorrt_int8,0.50517,0.00274,0.12807,0.53707,1.0,4,4,4,0,0
+kd_ptq,Japan_001994,media,0.5,student_base_s1_tensorrt_int8,0.50547,0.01201,0.07941,0.58834,0.5,3,1,1,0,2
+kd_ptq,Japan_001994,media,0.5,student_kd_s1_tensorrt_int8,0.50517,0.00274,0.12807,0.53707,0.5,3,1,1,0,2
+kd_ptq,Japan_000920,baja,0.125,student_base_s1_tensorrt_int8,0.50547,0.01201,0.07941,0.58834,0.0,4,3,0,3,4
+kd_ptq,Japan_000920,baja,0.125,student_kd_s1_tensorrt_int8,0.50517,0.00274,0.12807,0.53707,0.0,4,3,0,3,4
+kd_qat,Japan_002239,alta,1.0,student_base_s1_tensorrt_qat_int8,0.50689,0.01059,0.10665,0.58117,1.0,4,4,4,0,0
+kd_qat,Japan_002239,alta,1.0,student_kd_s1_tensorrt_qat_int8,0.49931,0.0086,0.08832,0.50896,1.0,4,4,4,0,0
+kd_qat,Japan_001994,media,0.5,student_base_s1_tensorrt_qat_int8,0.50689,0.01059,0.10665,0.58117,0.5,3,1,1,0,2
+kd_qat,Japan_001994,media,0.5,student_kd_s1_tensorrt_qat_int8,0.49931,0.0086,0.08832,0.50896,0.5,3,1,1,0,2
+kd_qat,Japan_000920,baja,0.125,student_base_s1_tensorrt_qat_int8,0.50689,0.01059,0.10665,0.58117,0.25,4,4,1,3,3
+kd_qat,Japan_000920,baja,0.125,student_kd_s1_tensorrt_qat_int8,0.49931,0.0086,0.08832,0.50896,0.25,4,4,1,3,3

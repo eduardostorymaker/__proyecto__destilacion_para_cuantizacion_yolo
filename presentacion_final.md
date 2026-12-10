@@ -1,27 +1,368 @@
 # Presentación final: material de apoyo
 
-Documento de trabajo con los análisis y argumentos para la explicación final. Se va ampliando a medida que se
-discute cada tema. El proceso completo está en [fundamentos_experimentales.md](fundamentos_experimentales.md) y los
-resultados principales en [README.md](README.md).
+Material para la exposición final, centrada en los resultados, la discusión y las conclusiones del paper revisado.
+El proceso completo está en [fundamentos_experimentales.md](fundamentos_experimentales.md) y los resultados principales
+en [README.md](README.md).
 
-Última actualización: 2026-11-27.
+Última actualización: 2026-12-09.
 
 ## Contenido
 
-1. [Dataset](#1-dataset)
-   1. [Fotos por clase y desbalance](#11-cuántas-fotos-tiene-cada-clase-por-qué-no-se-trató-el-desbalance)
-   2. [AP por clase](#12-cuánto-saca-el-modelo-en-cada-clase-ap05-por-clase)
-   3. [Precisión, recall, macro-F1 y matriz de confusión](#13-precisión-recall-macro-f1-y-matriz-de-confusión)
-   4. [Error más costoso y métrica más importante](#14-qué-error-cuesta-más-en-este-contexto-y-qué-métrica-es-la-más-importante)
-2. [Hipótesis](#2-hipótesis)
-   1. [Cómo se contrastan](#21-cómo-se-contrastan)
-   2. [Resultados y conclusiones por hipótesis](#22-resultados-y-conclusiones-por-hipótesis)
-   3. [Gráficas](#23-gráficas)
-   4. [Conclusión general](#24-conclusión-general)
+1. [El proyecto: el pipeline](#1-el-proyecto-el-pipeline)
+2. [Resultados](#2-resultados)
+   1. [Desempeño en FP32 (P1): la destilación no mejora al alumno de forma consistente](#21-desempeño-en-fp32-p1-la-destilación-no-mejora-al-alumno-de-forma-consistente)
+   2. [Pérdida por cuantización (P2, P3): lo decisivo es el método, no la destilación](#22-pérdida-por-cuantización-p2-p3-lo-decisivo-es-el-método-no-la-destilación)
+   3. [Calibración (P4): la destilación no la mejora](#23-calibración-p4-la-destilación-no-la-mejora)
+   4. [Contrastes de hipótesis: ningún efecto se replica](#24-contrastes-de-hipótesis-ningún-efecto-se-replica)
+   5. [Fragilidad del maestro (complementario)](#25-fragilidad-del-maestro-complementario)
+   6. [Sensibilidad al conjunto de calibración (complementario)](#26-sensibilidad-al-conjunto-de-calibración-complementario)
+   7. [Eficiencia (OE5)](#27-eficiencia-oe5)
+3. [Discusión](#3-discusión)
+   1. [La destilación no protege de la cuantización](#31-la-destilación-no-protege-de-la-cuantización)
+   2. [Por qué aportó poco](#32-por-qué-aportó-poco)
+   3. [Lo decisivo es el esquema de cuantización](#33-lo-decisivo-es-el-esquema-de-cuantización)
+   4. [Qué significa en la práctica](#34-qué-significa-en-la-práctica)
+   5. [Fragilidad del maestro](#35-fragilidad-del-maestro)
+   6. [Calibración](#36-calibración)
+   7. [La variabilidad pesa tanto como los efectos](#37-la-variabilidad-pesa-tanto-como-los-efectos)
+   8. [Limitaciones (9)](#38-limitaciones-9)
+4. [Conclusiones](#4-conclusiones)
+   1. [Las tres conclusiones del paper](#41-las-tres-conclusiones-del-paper)
+   2. [Preguntas probables y respuestas cortas](#42-preguntas-probables-y-respuestas-cortas)
+5. [Navegando en la data](#5-navegando-en-la-data)
+   1. [¿Cuántas fotos tiene cada clase? ¿Por qué no se trató el desbalance?](#51-cuántas-fotos-tiene-cada-clase-por-qué-no-se-trató-el-desbalance)
+   2. [¿Cuánto saca el modelo en cada clase? (AP@0.5 por clase)](#52-cuánto-saca-el-modelo-en-cada-clase-ap05-por-clase)
+   3. [Precisión, recall, macro-F1 y matriz de confusión](#53-precisión-recall-macro-f1-y-matriz-de-confusión)
+   4. [¿Qué error cuesta más en este contexto y qué métrica es la más importante?](#54-qué-error-cuesta-más-en-este-contexto-y-qué-métrica-es-la-más-importante)
+
 
 ---
 
-# 1. Dataset
+# 1. El proyecto: el pipeline
+
+Para recordar de qué trata el proyecto antes de los resultados (de `presentacion_parcial.pptx`, actualizado con India y Japón).
+
+**Mostrar:** `results/figures/pipeline.png` (Fig. 1 del paper). Idéntico en India y Japón.
+
+| Bloque | Qué hace | Qué produce | A dónde va |
+|---|---|---|---|
+| **1 · Datos** | Limpieza, auditoría, partición y conjunto de calibración | 4 conjuntos (entren., valid., prueba, calibración) | 2, 3, 4, 6 |
+| **2 · Entrenamiento** | Maestro YOLO11m (el 11l se descartó por la regla fijada); 3 alumnos base (solo L_det) y 3 destilados (L_det + λ·L_CWD, λ = 1.0); semillas 0–2, 300 épocas | **7 modelos FP32** | 3, 4 |
+| **3 · Cuantización** | TensorRT (FP32, FP16, PTQ INT8 implícita), OpenVINO (FP32, INT8), ModelOpt (PTQ-MO y QAT) | **45 modelos** (33 GPU · 12 CPU), registrados con SHA-256 | 4, 6 |
+| **4 · Evaluación** | Mismo protocolo en prueba: letterbox 640, batch 1, conf ≥ 0.001, NMS IoU 0.7 | **52 evaluaciones** (45 + 7 de control en PyTorch): mAP, AP de baches, P, R, ECE, ΔmAP | 5 |
+| **5 · Estadística** | Bootstrap pareado, Holm, no inferioridad | Tabla de hipótesis H1–H5 y exploratorios | Resultados |
+| **6 · Eficiencia** | Latencia, FPS y tamaño de los 45 modelos | Tabla de eficiencia | Resultados |
+
+**Detalles que suelen preguntar:**
+- **Piloto de λ:** {0.5, 1, 2}, semilla 0, 50 épocas; ganó λ = 1.0 en India y en Japón (mAP@0.5:0.95 de validación).
+- **CWD:** softmax espacial por canal (τ = 1) + divergencia KL en P3, P4 y P5; los adaptadores 1×1 se descartan al
+  exportar, así que ambos alumnos tienen la misma arquitectura y el mismo costo.
+- **PTQ-MO** es el control de la QAT: mismo esquema y calibración, sin ajuste fino. Así se separa el efecto del
+  **esquema** (PTQ implícita frente a PTQ-MO) del efecto del **ajuste fino** (PTQ-MO frente a QAT).
+- **ΔmAP** siempre dentro del mismo motor: GPU = TensorRT FP32 − cuantizado; CPU = OpenVINO FP32 − OpenVINO INT8.
+- **Cómputo total:** unas 115 h de GPU (56 India + 59 Japón).
+
+---
+
+# 2. Resultados
+
+**Tema central de la exposición final** (secciones 2 a 4). Es el contenido de las Secciones V, VI y VII del paper tal como quedaron tras
+la revisión del 2026-12-09. Cada cifra se verificó contra el repositorio (`results/metrics.csv`,
+`results/japan/metrics.csv`, `hypothesis_tests.csv`, `exploratory.csv`, `sensibilidad_calibracion.csv`,
+`efficiency.csv`, `activaciones_maestro_alumno.csv`). En el paper se dice «alumno destilado»; aquí, igual.
+
+**Mensaje de toda la exposición en una frase:** la destilación no protegió al YOLO11n de la cuantización INT8; lo que
+decidió cuánto se pierde fue el esquema de cuantización.
+
+**Orden sugerido de la exposición:**
+
+| # | Tema | Pregunta | Figura o tabla |
+|---|---|---|---|
+| 1 | Desempeño en FP32 | P1 | Tabla IV, Fig. 2 |
+| 2 | Pérdida por cuantización | P2, P3 | Tabla V, Fig. 2 |
+| 3 | Calibración | P4 | Tabla V |
+| 4 | Contrastes de hipótesis | P1–P5 | Tabla VI, Fig. 3 |
+| 5 | Fragilidad del maestro | (complementario) | Fig. 4 |
+| 6 | Sensibilidad a la calibración | (complementario) | — |
+| 7 | Eficiencia | OE5 | Tabla VII |
+| 8 | Discusión | — | sección 3 |
+| 9 | Conclusiones | — | sección 4 |
+
+## 2.1 Desempeño en FP32 (P1): la destilación no mejora al alumno de forma consistente
+
+**Mostrar:** Tabla IV y el punto FP32 de la Fig. 2
+(`results/figures/map_vs_cuantizacion.png`, `results/japan/figures/map_vs_cuantizacion.png`).
+
+| | India base | India destilado | Japón base | Japón destilado |
+|---|---|---|---|---|
+| mAP@0.5 | 0.310 ± 0.020 | 0.316 ± 0.005 | 0.517 ± 0.002 | 0.513 ± 0.010 |
+| AP de los baches (D40) | 0.378 | 0.401 | 0.581 | 0.546 |
+| Precisión / recall (máx. F1) | 0.375 / 0.335 | 0.373 / 0.329 | 0.556 / 0.510 | 0.562 / 0.510 |
+| Maestro, mAP@0.5 | 0.329 | | 0.553 | |
+
+- **Nivel:** India +0.006 (menos que la variación entre semillas del base); Japón −0.004. El signo cambia.
+- **Estabilidad:** en India la destilación redujo la variación entre semillas (d.e. 0.005 frente a 0.020); en Japón la
+  aumentó (0.010 frente a 0.002).
+- **Baches:** +0.023 en India, −0.035 en Japón. También cambia de signo.
+- **Precisión y recall:** casi iguales entre alumnos.
+- **Maestro:** supera a los alumnos por poco en India (0.013 a 0.019) y el doble en Japón (0.036 a 0.040), y aun así la
+  destilación no ayudó en Japón.
+
+**Cómo explicarlo:** «Todo lo que en India parecía un beneficio de la destilación (más estabilidad, mejores baches) se
+invirtió en Japón. Por eso no se puede dar por supuesto.»
+
+---
+
+## 2.2 Pérdida por cuantización (P2, P3): lo decisivo es el método, no la destilación
+
+**Mostrar:** Fig. 2 (los dos paneles). **Ojo:** el eje Y no empieza en 0; las caídas son de 2 a 4 puntos.
+
+Pérdida de mAP@0.5 (ΔmAP = FP32 − cuantizado, mismo motor; media de 3 semillas):
+
+| Método | India base | India destilado | Japón base | Japón destilado |
+|---|---|---|---|---|
+| FP16 (TensorRT) | 0.003 | 0.000 | 0.000 | 0.001 |
+| **PTQ implícita INT8 (TensorRT)** | **0.035** | **0.031** | **0.022** | **0.018** |
+| PTQ-MO INT8 (ModelOpt, sin ajuste) | 0.006 | 0.013 | 0.006 | 0.009 |
+| QAT INT8 (ModelOpt + 30 épocas) | 0.006 | 0.011 | 0.016 | 0.010 |
+| OpenVINO INT8 (CPU) | 0.003 | −0.001 | 0.000 | −0.008 |
+
+- **FP16** reduce la precisión sin pasar a enteros: prácticamente gratis.
+- **La PTQ implícita de TensorRT** es la única que pierde claramente.
+- **PTQ-MO recupera casi todo sin reentrenar**, y la QAT no mejora sobre ella (en Japón empeoró al base, y en
+  validación su mejor punto llegó en la primera época en 4 de 6 corridas) → **la recuperación viene del esquema, no
+  del ajuste fino**.
+- **Destilado frente a base:** con PTQ pierde 0.004 menos en ambos datasets; tras cuantizar, en India queda 0.010 por
+  encima del base (en Japón, 0.001).
+- **Cómo se pierde (OE2, baches):** la PTQ implícita vuelve al modelo **más conservador**, no menos preciso. En India,
+  el alumno base produjo un 20 % menos de detecciones con casi la misma precisión, y su recall de baches bajó de
+  0.329 a 0.250: **deja de detectar 1 de cada 4 baches**. El destilado bajó de 0.356 a 0.310; la QAT lo recuperó en
+  ambos (0.341 y 0.352). En Japón la cuantización casi no cambió el reparto de errores.
+
+**Cómo explicarlo:** «Con los mismos pesos, cambiar de herramienta de cuantización reduce la pérdida de 3.5 a menos
+de 1.3 puntos. Eso pesa mucho más que destilar.»
+
+---
+
+## 2.3 Calibración (P4): la destilación no la mejora
+
+**Mostrar:** columnas de ECE de la Tabla V.
+
+| ECE | India base | India destilado | Japón base | Japón destilado |
+|---|---|---|---|---|
+| FP32 | 0.088 | 0.098 | 0.139 | 0.139 |
+| PTQ implícita | 0.096 | 0.113 | **0.109** | 0.134 |
+| PTQ-MO | 0.110 | 0.112 | 0.158 | 0.148 |
+| QAT | **0.077** | **0.085** | **0.088** | **0.086** |
+| OpenVINO INT8 | 0.087 | 0.097 | 0.134 | 0.133 |
+
+- **Subconfianza:** en FP32 los alumnos aciertan el 55 % (India) y el 61 % (Japón) de sus detecciones, con confianza
+  media de 0.47–0.48. Es lo contrario de la sobreconfianza habitual en clasificación.
+- **PTQ implícita:** empeora el ECE en India pero mejora el del base en Japón, y no parejo: dos semillas bajaron
+  (0.143 → 0.079 y 0.153 → 0.091) y la tercera subió (0.122 → 0.157).
+- **QAT:** el mejor ECE en ambos datasets, pero **sobre todo porque baja la tasa de acierto** hasta acercarla a la
+  confianza (India 0.55 → 0.51; Japón 0.61 → 0.58), no tanto porque suba la confianza.
+- **Variación entre semillas** del ECE (d.e. 0.01–0.07): del mismo orden que las diferencias entre alumnos.
+
+### Material de respaldo: por qué los alumnos son subconfiados
+
+En YOLO11 la confianza **no es una probabilidad de acierto**: se entrena con objetivos ponderados por el IoU, así que
+funciona como una **estimación del IoU** de la caja. Comprobado con nuestras predicciones (alumno base, prueba,
+3 semillas):
+
+| Confianza de la caja | IoU real medio, India | IoU real medio, Japón |
+|---|---|---|
+| 0.25–0.35 | 0.44 | 0.44 |
+| 0.45–0.55 | 0.58 | 0.59 |
+| 0.65–0.75 | 0.66 | 0.71 |
+| 0.75–1.00 | 0.73 | 0.79 |
+
+Como una detección cuenta como acierto con IoU ≥ 0.5, una caja con IoU 0.6 es un acierto completo pero su confianza
+ronda 0.6 → **acierto > confianza = subconfianza**. Tabla de fiabilidad (alumno base, FP32): las cajas con confianza
+0.73–0.80 aciertan el 90 % (India) y el 92 % (Japón).
+
+**Lectura del ECE:** 0.088 significa que, en promedio, la confianza mostrada se queda unos 9 puntos por debajo de la
+tasa real de acierto.
+
+---
+
+## 2.4 Contrastes de hipótesis: ningún efecto se replica
+
+**Mostrar:** Fig. 3 (bosque, `results/figures/presentacion_final/bosque_hipotesis.png`) y Tabla VI.
+
+**Cómo leer la Fig. 3:** cada fila es una hipótesis (morado = India, verde = Japón); punto = diferencia observada,
+barra = IC 95 % (H5: IC 90 %), circulitos = cada semilla; a la derecha de 0 favorece al destilado. En el panel de ECE,
+D negativo = el destilado está peor calibrado.
+
+| Pregunta | India | Japón |
+|---|---|---|
+| P1 · H1 (FP32) | +0.006, IC con 0 | −0.004, IC con 0 |
+| P2 · H2a (PTQ) / H2b (QAT) | +0.010 (3/3 semillas) / +0.001 | +0.001 / +0.002 |
+| P3 · H3a (PTQ) / H3b (QAT) | +0.004 (p Holm 1.000) / −0.005 | +0.004 (0.566) / +0.006 (0.388) |
+| P4 · H4a (ECE PTQ) / H4b (QAT) | −0.016 / −0.008 | **−0.025 (p Holm 0.005\*)** / +0.003 |
+| P5 · H5 (no inferioridad, δ = 0.010) | −0.019, IC 90 % [−0.033, −0.009] | −0.005, IC 90 % [−0.014, 0.004] |
+
+- **Casi todas las barras cruzan el 0.** El único rechazo (H4a, Japón) va **en contra** de la destilación, con solo
+  2 de 3 semillas, y se debe a que dos alumnos base mejoraron su ECE al cuantizar.
+- **Identidad H2 = H1 + H3:** la ventaja del destilado tras la PTQ en India (0.010) = ventaja en FP32 (0.006) + pérdida
+  algo menor (0.004). No es más robusto: ya partía algo mejor.
+- **P5:** en India el base con QAT es claramente mejor que el destilado con PTQ → **la destilación no sustituye a la
+  QAT**.
+- **Sensibilidad:** las mismas conclusiones sin D10, con baches, con OpenVINO y con mAP@0.5:0.95; la única excepción es
+  mAP@0.5:0.95 en Japón (el destilado pierde algo menos), pequeña y que no aparece en India.
+
+---
+
+## 2.5 Fragilidad del maestro (complementario)
+
+**Mostrar:** Fig. 4 (`results/figures/activaciones_maestro_alumno.png`).
+
+- Con la PTQ implícita el maestro **colapsa**: 0.329 → 0.151 (India) y 0.553 → 0.316 (Japón), entre 0.14 y 0.22 más
+  que los alumnos. En India ninguna detección llega a 0.25; en Japón solo el 24 % es correcta.
+- Con FP16 no pierde nada, y en validación con OpenVINO tampoco (0.331 → 0.330).
+- **Causa — valores extremos en las activaciones de su cabeza:** en la peor capa, el máximo es 474 frente a un
+  percentil 99.99 de 12.8 (cociente 37). La calibración MinMax fija la escala con el máximo: cada nivel de INT8 vale
+  474/127 ≈ 3.7 y los valores normales quedan en 3–4 niveles. En el alumno el cociente no supera 2.4 (≈ 53 niveles
+  útiles).
+- **Cómo leer la Fig. 4:** eje X = posición de la convolución (0 entrada, 1 salida); eje Y (logarítmico) = máximo /
+  p99.99; zona gris = cabeza de detección. Verde (maestro) se dispara solo en la cabeza; azul (alumno) siempre < 2.4.
+- **Para preguntas:** son **activaciones** (valores que produce la red al procesar cada imagen), no pesos. No
+  contaminan la destilación: el maestro destila sin cuantizar y CWD toma las características **antes** de la cabeza,
+  donde el maestro es normal. Por qué el maestro desarrolló esos valores no se investigó (hipótesis: mayor capacidad y
+  logits de la cabeza que la pérdida no penaliza).
+
+---
+
+## 2.6 Sensibilidad al conjunto de calibración (complementario)
+
+India, semilla 0, recalibrada con otros dos conjuntos de 500 imágenes (semillas 43 y 44):
+
+| Conjunto | 42 (original) | 43 | 44 |
+|---|---|---|---|
+| Pérdida PTQ, base | 0.039 | 0.040 | 0.032 |
+| Pérdida PTQ, destilado | 0.024 | 0.029 | 0.031 |
+| Diferencia base − destilado | 0.015 | 0.011 | **0.001** |
+| ECE destilado con PTQ | 0.081 | 0.058 | 0.115 |
+
+- La pérdida es estable (2.4 a 4.0 puntos), pero **la comparación entre alumnos cambia tanto como el efecto de la
+  destilación**. El ECE es aún más sensible. Con OpenVINO la pérdida nunca superó 0.012.
+
+---
+
+## 2.7 Eficiencia (OE5)
+
+**Mostrar:** Tabla VII (India; Japón solo como verificación, < 6 % de diferencia).
+
+| | FP32 | INT8 | Ganancia |
+|---|---|---|---|
+| GPU (TensorRT) | 1.70 ms · 12.9 MB | 0.71 ms · 4.5 MB | 2.4× más rápido |
+| CPU (OpenVINO) | 15.55 ms · 10.2 MB | 8.98 ms · 3.2 MB | 1.7× más rápido |
+
+- Cuantización explícita (PTQ-MO, QAT): 0.82–0.83 ms, **16–17 % más lenta** que la implícita (unos 0.1 ms).
+- Ambos alumnos cuestan lo mismo; el maestro acelera 4.5× con INT8.
+- Con INT8 en GPU el **preprocesado (0.86 ms) ya supera a la inferencia** (0.71 ms).
+
+---
+
+# 3. Discusión
+
+Ocho temas, como en la Sección VI del paper: una discusión sobre nuestros propios resultados, sin comparaciones con otros trabajos.
+
+## 3.1 La destilación no protege de la cuantización
+
+Pierde solo 0.004 menos con PTQ, sin significancia; su única
+ventaja tras cuantizar ya existía en FP32; sus beneficios de India se invierten en Japón.
+
+## 3.2 Por qué aportó poco
+
+El alumno no tenía valores extremos (2.4) → poco que corregir; CWD transfiere la
+distribución espacial de las características, no su escala; la brecha con el maestro no lo explica (doble en Japón
+sin mejor resultado) y el maestro tampoco estaba mejor calibrado (ECE 0.097 frente a 0.088 en India; 0.166 frente a
+0.139 en Japón).
+
+## 3.3 Lo decisivo es el esquema de cuantización
+
+PTQ implícita 1.8–3.5 puntos; OpenVINO y PTQ-MO ≤ 1.3. La pérdida
+depende de la herramienta, no de INT8. Costo: +16–17 % de latencia (0.1 ms).
+
+## 3.4 Qué significa en la práctica
+
+La PTQ deja de detectar 1 de cada 4 baches en India; en inspección vial un daño no
+detectado no se repara → vigilar el recall de los baches, no solo la mAP.
+
+## 3.5 Fragilidad del maestro
+
+No depende del tamaño sino de las activaciones y del calibrador → verificar la PTQ de
+cada modelo (por ejemplo, el cociente máximo / p99.99).
+
+## 3.6 Calibración
+
+La destilación no la mejora; la PTQ la altera de forma impredecible; la QAT la mejora sobre todo
+bajando el acierto → el umbral de confianza de FP32 no se transfiere a INT8.
+
+## 3.7 La variabilidad pesa tanto como los efectos
+
+H1 India de −0.013 a +0.025 según la semilla; el calibrador mueve la
+diferencia de pérdida de 0.015 a 0.001 → con una sola corrida se podría concluir cualquier cosa.
+
+## 3.8 Limitaciones (9)
+
+1. La ventaja del maestro sobre los alumnos es pequeña, sobre todo en India, y el YOLO11l no superó al YOLO11m.
+2. La variación entre semillas del alumno base en India (unos 2 puntos) supera el margen de no inferioridad de H5.
+3. La PTQ implícita usa la configuración por defecto del exportador, y la sensibilidad al calibrador solo se evaluó en
+   India y en una semilla.
+4. La QAT se aplicó sin destilación y solo en GPU.
+5. D10 de India tiene solo 9 instancias de prueba.
+6. El bootstrap sobre imágenes no captura la variación entre semillas ni la del calibrador.
+7. En India, el análisis estadístico y las hipótesis exploratorias se fijaron después de ver los resultados
+   descriptivos; solo Japón las pone a prueba.
+8. **No hay un dataset público y anotado de vías peruanas o latinoamericanas** (RDD2022 no incluye Latinoamérica): los
+   resultados no se trasladan directamente a ese contexto.
+9. **Los resultados dependen de la pila de hardware y software:** en otro equipo solo el ONNX es portable, y su versión
+   cuantizada debe reconstruirse y verificarse de nuevo.
+
+Además, se usaron una sola familia de modelos y un solo método de destilación.
+
+---
+
+# 4. Conclusiones
+
+## 4.1 Las tres conclusiones del paper
+
+1. **Respuesta a las preguntas:** la destilación no mejoró al alumno en FP32 (P1) ni lo dejó claramente por encima del
+   base tras cuantizar (P2); no redujo la pérdida por cuantización (P3: 0.004 menos con PTQ, sin significancia); no
+   mejoró la calibración (P4; el único resultado significativo fue en contra); y el destilado con PTQ no alcanzó al
+   base con QAT (P5). Ningún efecto se replicó entre India y Japón.
+2. **Recomendaciones para el despliegue:** el esquema de cuantización es lo decisivo (ModelOpt redujo la pérdida de
+   1.8–3.5 a 0.6–1.6 puntos). Usar ModelOpt en GPU (+16–17 % de latencia) y OpenVINO en CPU (1.7× más rápido sin
+   pérdida relevante); verificar la PTQ de cada modelo; vigilar el recall de los baches; ajustar el umbral de
+   confianza sobre el modelo cuantizado; comparar métodos con varias semillas.
+3. **Trabajo futuro:** destilar durante la QAT; otros métodos de destilación y maestros con mayor ventaja; variar el
+   calibrador en todos los modelos; otros países de RDD2022 y datos de vías latinoamericanas, en particular peruanas.
+
+## 4.2 Preguntas probables y respuestas cortas
+
+- **«Si la destilación no sirvió, ¿para qué el estudio?»** Para responder con evidencia una pregunta abierta: en este
+  dominio nadie había comparado detectores destilados y no destilados tras cuantizar. Un resultado negativo bien medido
+  (2 datasets, 3 semillas, estadística preespecificada, PTQ y QAT) evita que otros asuman un beneficio que no existe.
+- **«¿Por qué la QAT no ganó a PTQ-MO?»** Porque lo que recupera la precisión es el esquema de cuantización explícito,
+  que ambas comparten; el ajuste fino aportó poco y en Japón su mejor punto llegó en la primera época.
+- **«¿El único resultado significativo no contradice todo?»** Es H4a en Japón, en contra de la destilación, con 2 de 3
+  semillas y causado por la mejora del base; además el ECE cambia mucho con el calibrador. Se reporta con cautela.
+- **«¿Los valores extremos del maestro afectan a los alumnos?»** No: la destilación usa al maestro sin cuantizar y CWD
+  toma las características antes de la cabeza, donde el maestro es normal.
+- **«¿Sirve para Perú?»** No directamente: RDD2022 no tiene datos latinoamericanos. Es la limitación octava y parte del
+  trabajo futuro.
+- **«¿Qué recomendarían a quien despliegue un detector ligero?»** Elegir bien la herramienta de cuantización
+  (ModelOpt u OpenVINO), verificar el modelo cuantizado (mAP, recall de baches, activaciones) y ajustar el umbral sobre
+  el modelo desplegado.
+
+---
+
+# 5. Navegando en la data
+
+> **Nota (2026-12-09):** el análisis por clase de esta sección (AP por clase, matrices de confusión, tipos de error) ya
+> no está en el paper; allí solo quedó el recall de los baches (Sección V-B). Se conserva aquí como respaldo para preguntas.
 
 **Origen de los datos de esta sección:** `python -m src.report.analisis_clases` (configuración
 `configs/analisis_clases.yaml`). No vuelve a correr ningún modelo: usa las predicciones de test ya guardadas (las
@@ -31,7 +372,7 @@ descriptivo hecho después de ver test (registrado en `protocol_deviations.csv`)
 
 ---
 
-## 1.1 ¿Cuántas fotos tiene cada clase? ¿Por qué no se trató el desbalance?
+## 5.1 ¿Cuántas fotos tiene cada clase? ¿Por qué no se trató el desbalance?
 
 ![Distribución de clases](results/figures/presentacion_final/distribucion_clases.png)
 
@@ -73,7 +414,7 @@ desbalance podría mejorarlo. Queda como trabajo futuro; no cambia la comparaci�
 
 ---
 
-## 1.2 ¿Cuánto saca el modelo en cada clase? (AP@0.5 por clase)
+## 5.2 ¿Cuánto saca el modelo en cada clase? (AP@0.5 por clase)
 
 TensorRT, test, media de 3 semillas (el maestro tiene una corrida).
 
@@ -122,7 +463,7 @@ TensorRT, test, media de 3 semillas (el maestro tiene una corrida).
 
 ---
 
-## 1.3 Precisión, recall, macro-F1 y matriz de confusión
+## 5.3 Precisión, recall, macro-F1 y matriz de confusión
 
 **Punto de operación:** confianza ≥ 0.25 e IoU ≥ 0.5, el mismo del ECE. Cada detección, de mayor a menor confianza, se
 empareja con la caja real libre de mayor IoU. La diagonal de cada matriz reproduce exactamente los aciertos usados en
@@ -164,7 +505,7 @@ las 4 clases.
 En India, la macro-P de 4 clases es inestable por D10: con 9 instancias en test y casi ninguna detección, su precisión
 es 0 en unas semillas y alta en otras (una sola detección correcta basta). La versión sin D10 es más representativa.
 
-#### Recall por clase (la métrica del error más costoso, ver 1.4)
+#### Recall por clase (la métrica del error más costoso, ver 5.4)
 
 | Clase | India base FP32 → PTQ → QAT | India KD FP32 → PTQ → QAT | Japón base FP32 → PTQ → QAT | Japón KD FP32 → PTQ → QAT |
 |---|---|---|---|---|
@@ -211,7 +552,7 @@ es 0 en unas semillas y alta en otras (una sola detección correcta basta). La v
 
 ---
 
-## 1.4 ¿Qué error cuesta más en este contexto y qué métrica es la más importante?
+## 5.4 ¿Qué error cuesta más en este contexto y qué métrica es la más importante?
 
 **El error más costoso es el falso negativo: un daño real que el sistema no detecta**, sobre todo un bache (D40).
 
@@ -243,202 +584,3 @@ es 0 en unas semillas y alta en otras (una sola detección correcta basta). La v
 - **La KD amortigua algo la pérdida de recall en D40 con PTQ en India** (pierde 0.046 frente a 0.079 del base), pero
   no en Japón, y la diferencia entre alumnos no fue significativa en las hipótesis (H3a).
 - **En Japón ningún método cambia el recall de D40 de forma apreciable** (0.48–0.51).
-
----
-
-# 2. Hipótesis
-
-**Origen de los datos de esta sección:** Fase 7 (India) y J7 (Japón), `python -m src.eval.bootstrap`; tablas
-`results/tables/hypothesis_tests.csv` y `results/japan/tables/hypothesis_tests.csv`. Gráficas con
-`python -m src.report.figuras_hipotesis` (configuración `configs/figuras_hipotesis.yaml`), en
-`results/figures/presentacion_final/`. El plan estadístico se fijó antes de ver test (D7).
-
-## 2.1 Cómo se contrastan
-
-- **Estadístico D:** diferencia entre el alumno destilado (KD) y el alumno base. **D > 0 favorece siempre a la KD.** Se
-  calcula por semilla (base_s frente a KD_s, s = 0, 1, 2) y se promedia.
-- **mAP:** mAP@0.5 de 4 clases en test, dentro de TensorRT. **Pérdida** = mAP FP32 − mAP INT8.
-- **ECE:** error de calibración (confianza ≥ 0.25, IoU ≥ 0.5, 15 intervalos); menor es mejor. **ΔECE** = ECE INT8 −
-  ECE FP32.
-- **Incertidumbre:** bootstrap pareado, 1 000 remuestreos de las imágenes de test con los mismos índices para todos los
-  modelos. IC 95 % (H5: IC 90 %).
-- **Confirmatorias (C):** H3a, H3b, H4a, H4b y H5, fijadas antes de ver test. Valor p bootstrap con corrección de Holm
-  sobre las 5, por separado en cada dataset; se rechaza H0 si p de Holm < 0.05.
-- **Exploratorias (E):** H1, H2a, H2b, H4c y H4d. Solo IC 95 % y signos por semilla, sin valor p.
-- **Relación entre preguntas:** H2 = H1 + H3. La ventaja del KD cuantizado es su ventaja en FP32 más su menor pérdida.
-
-| P | Pregunta | Hipótesis | Estadístico D | Tipo |
-|---|---|---|---|---|
-| P1 | ¿La KD mejora al alumno en FP32? | H1 | mAP KD − mAP base, FP32 | E |
-| P2 | ¿El alumno KD cuantizado supera al base cuantizado con el mismo método? | H2a | mAP KD − mAP base, PTQ INT8 | E |
-| | | H2b | mAP KD − mAP base, QAT INT8 | E |
-| P3 | ¿La KD reduce la pérdida de mAP por cuantización? | H3a | pérdida base − pérdida KD, PTQ INT8 | C |
-| | | H3b | pérdida base − pérdida KD, QAT INT8 | C |
-| P4 | ¿El alumno KD cuantizado está mejor calibrado y su calibración se deteriora menos? | H4a | ECE base − ECE KD, PTQ INT8 | C |
-| | | H4b | ECE base − ECE KD, QAT INT8 | C |
-| | | H4c | ΔECE base − ΔECE KD, PTQ INT8 | E |
-| | | H4d | ΔECE base − ΔECE KD, QAT INT8 | E |
-| P5 | ¿Un alumno KD con PTQ alcanza a un alumno base con QAT? | H5 | mAP (KD + PTQ) − mAP (base + QAT); no inferioridad con δ = 0.010 | C |
-
-## 2.2 Resultados y conclusiones por hipótesis
-
-"Semillas a favor" cuenta en cuántas de las 3 semillas D > 0 (en H5, D > −δ). "Rep." indica si el resultado se
-replica en los dos datasets (significativo, o IC sin el 0, y con el mismo signo).
-
-### P1 · H1 (E): ¿La KD mejora al alumno en FP32?
-
-| Dataset | D | IC 95 % | D por semilla (s0 / s1 / s2) | Semillas a favor |
-|---|---|---|---|---|
-| India | +0.006 | [−0.014, +0.016] | −0.013 / +0.006 / +0.025 | 2/3 |
-| Japón | −0.004 | [−0.013, +0.007] | +0.010 / −0.010 / −0.011 | 1/3 |
-
-- **India:** ventaja leve a favor de la KD, no concluyente. El IC incluye el 0 y una semilla va en contra.
-- **Japón:** ligera desventaja de la KD, tampoco concluyente.
-- **Conclusión:** **la KD no mejora al alumno en FP32 de forma consistente.** El signo cambia entre datasets y entre
-  semillas. La variación entre semillas (hasta 0.038 en India) es mayor que el propio efecto. Rep.: no.
-
-### P2 · H2a y H2b (E): ¿El alumno KD cuantizado supera al base cuantizado?
-
-| Hipótesis | Dataset | D | IC 95 % | D por semilla | Semillas a favor |
-|---|---|---|---|---|---|
-| H2a (PTQ) | India | +0.010 | [−0.007, +0.019] | +0.001 / +0.010 / +0.018 | 3/3 |
-| H2a (PTQ) | Japón | +0.001 | [−0.010, +0.011] | +0.003 / −0.000 / −0.001 | 1/3 |
-| H2b (QAT) | India | +0.001 | [−0.015, +0.013] | −0.015 / −0.006 / +0.024 | 1/3 |
-| H2b (QAT) | Japón | +0.002 | [−0.007, +0.013] | +0.015 / −0.008 / +0.000 | 2/3 |
-
-- **India, PTQ:** es el resultado más favorable a la KD: el alumno KD cuantizado supera al base en las 3 semillas
-  (+0.010). Pero el IC incluye el 0, y la ventaja viene sobre todo de su ventaja en FP32 (H1 = +0.006), no de que
-  pierda menos (H3a = +0.004).
-- **India, QAT:** sin diferencia (+0.001).
-- **Japón:** sin diferencia ni con PTQ ni con QAT.
-- **Conclusión:** **un alumno KD cuantizado no es claramente mejor que uno base cuantizado con el mismo método.** Hay
-  una tendencia en India con PTQ que no se repite en Japón. Rep.: no.
-
-### P3 · H3a y H3b (C): ¿La KD reduce la pérdida de mAP por cuantización?
-
-| Hipótesis | Dataset | D | IC 95 % | p crudo | p Holm | D por semilla | Semillas a favor | Decisión |
-|---|---|---|---|---|---|---|---|---|
-| H3a (PTQ) | India | +0.004 | [−0.007, +0.015] | 0.471 | 1.000 | +0.015 / +0.004 / −0.007 | 2/3 | No rechaza H0 |
-| H3a (PTQ) | Japón | +0.004 | [−0.003, +0.010] | 0.230 | 0.566 | −0.006 / +0.009 / +0.010 | 2/3 | No rechaza H0 |
-| H3b (QAT) | India | −0.005 | [−0.020, +0.015] | 0.563 | 1.000 | −0.001 / −0.011 / −0.002 | 0/3 | No rechaza H0 |
-| H3b (QAT) | Japón | +0.006 | [−0.001, +0.013] | 0.097 | 0.388 | +0.005 / +0.002 / +0.011 | 3/3 | No rechaza H0 |
-
-- **PTQ:** en los dos datasets el alumno KD pierde 0.004 menos que el base. El efecto es pequeño (alrededor de un octavo de
-  la pérdida total de ~0.033 en India), no significativo, y no se cumple en todas las semillas.
-- **QAT:** el signo cambia entre datasets. En India la KD pierde un poco más (0/3 semillas a favor); en Japón, un poco
-  menos (3/3), sin llegar a ser significativo.
-- **Conclusión:** **la KD no reduce la pérdida de mAP por cuantización de forma demostrable**, ni con PTQ ni con QAT.
-  Es la pregunta central del estudio y la respuesta es negativa en los dos datasets. Coincide con el antecedente de
-  Karjol y Hanna (2026) en BDD100K (0.030 frente a 0.031). Rep.: no.
-
-### P4 · H4a y H4b (C), H4c y H4d (E): ¿El alumno KD cuantizado está mejor calibrado?
-
-| Hipótesis | Dataset | D | IC 95 % | p crudo | p Holm | D por semilla | Semillas a favor | Decisión |
-|---|---|---|---|---|---|---|---|---|
-| H4a (ECE, PTQ) | India | −0.016 | [−0.031, +0.013] | 0.249 | 1.000 | +0.007 / −0.024 / −0.032 | 1/3 | No rechaza H0 |
-| H4a (ECE, PTQ) | Japón | **−0.025** | **[−0.035, −0.014]** | 0.001 | **0.005** | +0.014 / −0.049 / −0.040 | 1/3 | **Rechaza H0, en contra de la KD** |
-| H4b (ECE, QAT) | India | −0.008 | [−0.027, +0.014] | 0.425 | 1.000 | +0.004 / −0.005 / −0.024 | 1/3 | No rechaza H0 |
-| H4b (ECE, QAT) | Japón | +0.003 | [−0.006, +0.015] | 0.655 | 0.655 | −0.016 / +0.018 / +0.005 | 2/3 | No rechaza H0 |
-| H4c (ΔECE, PTQ) | India | −0.007 | [−0.031, +0.021] | — | — | +0.012 / −0.014 / −0.019 | 1/3 | Exploratoria |
-| H4c (ΔECE, PTQ) | Japón | −0.025 | [−0.034, −0.015] | — | — | +0.026 / −0.068 / −0.033 | 1/3 | Exploratoria |
-| H4d (ΔECE, QAT) | India | +0.001 | [−0.027, +0.018] | — | — | +0.009 / +0.006 / −0.011 | 2/3 | Exploratoria |
-| H4d (ΔECE, QAT) | Japón | +0.003 | [−0.006, +0.014] | — | — | −0.003 / −0.001 / +0.012 | 1/3 | Exploratoria |
-
-- **India:** ninguna diferencia de calibración entre alumnos, ni con PTQ ni con QAT.
-- **Japón, PTQ (H4a):** es el **único rechazo de H0 de todo el estudio, y va en contra de la KD**: tras la PTQ, el
-  alumno KD queda peor calibrado que el base (ECE 0.134 frente a 0.109).
-- **Por qué hay que leer H4a con cautela:**
-  - Lo apoyan 2 de 3 semillas (s1 y s2); en s0 el signo es el contrario (favorece a la KD).
-  - El efecto no viene de que la KD empeore, sino de que los alumnos base s1 y s2 **mejoran** su calibración al
-    cuantizar (ECE 0.143 → 0.079 y 0.153 → 0.091), mientras los KD casi no cambian. Se ve en la gráfica
-    `ece_por_semilla` y en H4c, que da el mismo D.
-  - El bootstrap solo remuestrea imágenes de test: no incluye la variación entre semillas ni la del conjunto de
-    calibración. En India, cambiar el conjunto de calibración movió el ECE de un mismo modelo entre 0.058 y 0.115.
-  - No se repite en India.
-- **QAT:** sin diferencia en ningún dataset. La QAT mejora la calibración de ambos alumnos por igual (ECE ~0.08–0.09).
-- **Conclusión:** **la KD no mejora la calibración del modelo cuantizado ni hace que se deteriore menos.** El único
-  resultado significativo es contrario a la hipótesis, inestable entre semillas y no replicado. Rep.: no.
-
-### P5 · H5 (C): ¿Un alumno KD con PTQ alcanza a un alumno base con QAT?
-
-| Dataset | D | IC 90 % | p crudo | p Holm | D por semilla | Semillas con D > −δ | Decisión |
-|---|---|---|---|---|---|---|---|
-| India | −0.019 | [−0.033, −0.009] | 0.847 | 1.000 | −0.033 / −0.022 / −0.002 | 1/3 | No se demuestra la no inferioridad |
-| Japón | −0.005 | [−0.014, +0.004] | 0.189 | 0.566 | −0.011 / −0.002 / −0.002 | 2/3 | No se demuestra la no inferioridad |
-
-- **Criterio:** hay no inferioridad si el límite inferior del IC 90 % supera −δ = −0.010 (1 punto de mAP@0.5).
-- **India:** el alumno base con QAT es claramente mejor que el KD con PTQ (casi 2 puntos). Todo el IC está por debajo
-  de 0.
-- **Japón:** la distancia es menor (0.5 puntos), pero el IC llega a −0.014, más allá del margen, así que tampoco se
-  demuestra.
-- **Conclusión:** **la KD no sustituye a la QAT.** Si se necesita INT8 en GPU con poca pérdida, conviene invertir en
-  QAT (o en la PTQ con ModelOpt) antes que en destilar. Rep.: no (no se demuestra en ninguno).
-
-### Resumen de decisiones
-
-| P | Hipótesis | Tipo | India | Japón | ¿Replica? |
-|---|---|---|---|---|---|
-| P1 | H1 | E | +0.006, IC con 0 | −0.004, IC con 0 | No |
-| P2 | H2a | E | +0.010, IC con 0 (3/3 semillas) | +0.001, IC con 0 | No |
-| P2 | H2b | E | +0.001, IC con 0 | +0.002, IC con 0 | No |
-| P3 | H3a | C | No rechaza (p = 1.000) | No rechaza (p = 0.566) | No |
-| P3 | H3b | C | No rechaza (p = 1.000) | No rechaza (p = 0.388) | No |
-| P4 | H4a | C | No rechaza (p = 1.000) | **Rechaza, en contra de la KD (p = 0.005)** | No |
-| P4 | H4b | C | No rechaza (p = 1.000) | No rechaza (p = 0.655) | No |
-| P4 | H4c | E | −0.007, IC con 0 | −0.025, IC sin 0 (en contra de la KD) | No |
-| P4 | H4d | E | +0.001, IC con 0 | +0.003, IC con 0 | No |
-| P5 | H5 | C | No inferioridad no demostrada | No inferioridad no demostrada | No |
-
-## 2.3 Gráficas
-
-**Gráfico de bosque: todas las hipótesis en los dos datasets.** Cada punto es el D observado; la barra, su intervalo;
-los círculos pequeños, el D de cada semilla. A la derecha de cada confirmatoria, su p de Holm.
-
-![Gráfico de bosque de las hipótesis](results/figures/presentacion_final/bosque_hipotesis.png)
-
-- Casi todas las barras cruzan el 0: no hay efectos claros de la KD.
-- Los puntos de cada semilla se dispersan más que el propio intervalo: la variación entre entrenamientos pesa más que
-  la diferencia entre base y KD.
-- H5 de India queda entero a la izquierda de −δ: la QAT del alumno base gana con claridad.
-
-**Distribución bootstrap de las 5 confirmatorias.** Si el 0 cae dentro de la franja (IC), no se rechaza H0.
-
-![Distribuciones bootstrap de las confirmatorias](results/figures/presentacion_final/bootstrap_confirmatorias.png)
-
-**Descomposición H2 = H1 + H3.** La ventaja del alumno KD cuantizado (H2) es la suma de su ventaja en FP32 (H1) y de
-su menor pérdida (H3).
-
-![Descomposición de H2](results/figures/presentacion_final/descomposicion_h2.png)
-
-- En India con PTQ, la ventaja de +0.010 viene más de partir mejor en FP32 (+0.006) que de perder menos (+0.004).
-- En Japón la KD parte peor en FP32 (−0.004), y perder un poco menos solo alcanza para empatar.
-
-**Pérdida por cuantización de cada alumno, por semilla (P3).**
-
-![Pérdida por semilla](results/figures/presentacion_final/perdida_por_semilla.png)
-
-- Base y KD se mezclan: no hay un patrón en el que el KD pierda siempre menos.
-- La QAT reduce la pérdida de todos los alumnos en India (de 0.024–0.042 a 0.004–0.022). En Japón la reduce menos.
-
-**ECE de cada alumno, por semilla (P4).**
-
-![ECE por semilla](results/figures/presentacion_final/ece_por_semilla.png)
-
-- Explica H4a en Japón: dos alumnos base (s1, s2) bajan mucho su ECE con la PTQ, y eso crea la diferencia, no un
-  empeoramiento del KD.
-- La QAT lleva a todos los alumnos a un ECE parecido en los dos datasets.
-
-## 2.4 Conclusión general
-
-1. **La destilación CWD no protege a YOLO11n de la pérdida por cuantización INT8** (P3), ni con PTQ ni con QAT, en
-   ninguno de los dos datasets.
-2. **Tampoco mejora su calibración tras cuantizar** (P4). El único resultado significativo (Japón, PTQ) va en contra de
-   la KD y es inestable entre semillas.
-3. **La KD no mejora al alumno en FP32 de forma consistente** (P1), y lo que gana el alumno KD cuantizado en India con
-   PTQ viene de ahí, no de perder menos (P2).
-4. **Para reducir la pérdida INT8, el método de cuantización importa mucho más que la destilación** (P5): en India, la QAT y
-   el esquema Q/DQ de ModelOpt reducen la pérdida de ~3.3 a ~0.6–1.3 puntos; en Japón, de ~2 a ~0.6–1.6. La KD la
-   reduce como mucho 0.6 puntos, y sin significancia.
-5. **La variación entre semillas es del mismo orden o mayor que los efectos estudiados.** Entrenar 3 semillas y
-   reportar el signo por semilla fue necesario: con una sola corrida, como el antecedente, se habría podido concluir
-   cualquier cosa.

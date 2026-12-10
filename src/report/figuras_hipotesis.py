@@ -101,7 +101,7 @@ def fig_bosque(datos: dict) -> None:
         eje.set_yticks(y0, etiquetas)
         eje.set_ylim(-0.6, len(hips) - 0.2)
         eje.set_title(titulos[clave], fontsize=9, color=TINTA)
-        eje.set_xlabel("D  (← favorece al base · favorece al KD →)")
+        eje.set_xlabel("D  (← favorece al base · favorece al destilado →)")
         eje.grid(axis="x", color=REJILLA, lw=0.6)
         eje.set_axisbelow(True)
     leyenda_datasets(fig, 1.06)
