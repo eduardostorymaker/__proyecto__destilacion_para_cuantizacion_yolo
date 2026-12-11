@@ -1404,3 +1404,36 @@ Latencia de inferencia (mediana; media ± d.e. de 3 semillas) y FPS = 1000 / lat
 - Nuevo orden: problemática y objetivos → estructura del proyecto → pipeline → metodología → consideraciones en cada
   etapa → hiperparámetros → resultados → conclusiones; luego entorno, notebooks, reproducibilidad, licencia y
   créditos. Resultados y conclusiones alineados con el paper revisado (P1–P5, recall de baches, umbral de operación).
+
+## 2026-12-09 — Experimento aparte: YOLO con backbone ResNet-50 (`notebooks/resnet.ipynb`)
+- Arquitectura `configs/resnet/yolo_resnet50.yaml`: ResNet-50 de torchvision (ImageNet) como backbone (layer2/3/4 →
+  P3/P4/P5, con conv 1×1 a 256/512/512) + cuello y cabeza de YOLO11. 37.7 M de parámetros, 106 GFLOPs.
+- Protocolo `configs/resnet/experimento.yaml`: hiperparámetros de D2 (paciencia 50, semilla 0, sin caché) y evaluación
+  D6 en prueba; comparación con los YOLO11 de `metrics.csv`. No forma parte de las hipótesis del estudio.
+- Prueba de humo en Windows (1 época, 10 % de train, India): el flujo completo corre. Para entrenar en Windows se
+  copiaron las imágenes de train de India y Japón a `data/yolo/` (no versionado).
+- 2026-12-09 (cambio, antes de entrenar): backbone ResNet-50 → **ResNet-18** por tamaño (`configs/resnet/yolo_resnet18.yaml`):
+  layer2/3/4 (128/256/512 canales) → P3/P4/P5; cuello con los anchos de YOLO11s (128/256/512). 17.4 M de parámetros y
+  42.6 GFLOPs (ResNet-50: 37.7 M / 106). Se borró `yolo_resnet50.yaml`.
+
+## 2026-12-09 — Presentación final: resultados ceñidos al paper
+- `presentacion_final.pptx`, sección 2 (Resultados): de 12 a 9 diapositivas (divisor + 8), solo con el contenido de la
+  Sección V del paper y la numeración de sus tablas y figuras (Tablas IV–VII, Figs. 2–4). Se quitó lo que no está en el
+  paper: la diapositiva «confianza ≈ IoU», el recall de baches de Japón, los conteos de detecciones, la fila de ECE de
+  OpenVINO y el detalle de capas INT8 e imágenes compartidas por conjunto de calibración. Maestro y conjunto de
+  calibración se unieron en una diapositiva; la Fig. 2 incluye el recall de baches de India.
+- 2026-12-09 (cont.): sección 5 — leyenda de clases (D00–D40) en «AP@0.5 por clase»; umbral de la tabla de tipos de
+  error (confianza ≥ 0.25, NMS IoU 0.70, acierto con IoU ≥ 0.5); se quitó «Recall por clase». Nueva sección 6 «Ajuste
+  para la aplicación» (divisor + 5 diapositivas) con los datos y figuras del endpoint /ajuste de la aplicación
+  (`data/ajuste.json`, `public/figuras/umbral_confianza*.png`): método, curvas por umbral, mapas confianza × NMS, par
+  por alumno y resultados en prueba (gráficos nativos). 35 diapositivas.
+- 2026-12-09 (cont.): `guion_presentacion_final.docx`, guion de exposición de las 35 diapositivas (tiempo por diapositiva
+  y acumulado, texto a decir, datos de respaldo y preguntas probables); total 20:00 min.
+
+## 2026-12-10 — Experimento ResNet-18 terminado y en la presentación final
+- `notebooks/resnet.ipynb` (YOLO con backbone ResNet-18, semilla 0, parada temprana: 153 épocas en India y 127 en
+  Japón; mejor época 103 y 77). Prueba, .pt FP32, protocolo D6 (`results/tables/resnet_resultados.csv`): India
+  mAP@0.5 0.328 (maestro 0.329, base 0.310 ± 0.020), mAP@0.5:0.95 0.132, AP D40 0.461; Japón mAP@0.5 0.531 (maestro
+  0.553, base 0.517 ± 0.002), mAP@0.5:0.95 0.235, AP D40 0.635. AP de baches más alto de los cuatro modelos en ambos.
+  Una sola semilla y Ultralytics 8.4.227 (Windows): no comparable de forma confirmatoria; fuera del paper.
+- `presentacion_final.pptx`: sección 7 con 2 diapositivas (topología y comparación); 37 diapositivas.

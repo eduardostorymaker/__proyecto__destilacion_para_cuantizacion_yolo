@@ -83,7 +83,8 @@ Codigo/
 │
 ├── notebooks/                                                         ◀ NOTEBOOKS
 │   ├── pruebas_modelos.ipynb       todas las pruebas sobre los modelos entrenados (Parte A India, Parte B Japón)
-│   └── umbral_confianza.ipynb      umbral de confianza y NMS de operación de cada alumno
+│   ├── umbral_confianza.ipynb      umbral de confianza y NMS de operación de cada alumno
+│   └── resnet.ipynb                experimento aparte: detector YOLO con backbone ResNet-18 (India y Japón)
 │
 ├── results/                                                           ◀ RESULTADOS (India)
 │   ├── LOG.md                      bitácora: fecha, comando, resultado y decisiones de cada fase
@@ -112,6 +113,7 @@ Codigo/
 │   ├── report.yaml, figuras_hipotesis.yaml, analisis_clases.yaml, prisma.yaml   tablas y figuras
 │   ├── umbral_confianza.yaml       umbral de confianza y NMS de operación (análisis posterior)
 │   ├── timing.yaml, exploracion_ptq.yaml, sensibilidad_calib.yaml, calib_s43/s44.yaml   exploraciones
+│   ├── resnet/                     experimento ResNet-18: arquitectura (yolo_resnet18.yaml) y protocolo
 │   └── japan/                      los mismos archivos para Japón (solo cambian las rutas)
 ├── data/
 │   └── splits/                     listas train/val/test/calib de India; japan/ para Japón
@@ -583,6 +585,7 @@ tmux attach -t nombre       # volver a verlo
 |---|---|---|
 | `notebooks/pruebas_modelos.ipynb` | Parte A (India) y Parte B (Japón): datos, huellas de los modelos, evaluación, ECE, análisis por clase, bootstrap e hipótesis; cada sección se compara con los resultados oficiales | 50–70 min con B = 1 000 |
 | `notebooks/umbral_confianza.ipynb` | Umbral de confianza y NMS de operación de los 12 alumnos (validación → prueba) | depende de la GPU |
+| `notebooks/resnet.ipynb` | Experimento aparte: YOLO con backbone ResNet-18 entrenado en India y Japón con el protocolo del estudio; mAP@0.5, mAP@0.5:0.95, P y R frente a los YOLO11 | 5–12 h por dataset (entrenamiento) |
 
 - Se ejecutan desde la carpeta `notebooks/` con *Run All*.
 - **En WSL** (`~/.venvs/yolokd`) se reevalúan todos los formatos.

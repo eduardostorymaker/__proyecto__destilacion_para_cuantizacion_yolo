@@ -1,0 +1,48 @@
+# Experimento aparte: detector YOLO con backbone ResNet-18 en India y Japón (notebooks/resnet.ipynb).
+# No forma parte del diseño D1–D9 ni de sus hipótesis: es una referencia de qué mAP, precisión y recall alcanza una
+# arquitectura clásica con el mismo protocolo de datos, entrenamiento y evaluación que los alumnos YOLO11n.
+
+arquitectura: configs/resnet/yolo_resnet18.yaml
+datasets: [india, japan]
+salidas:
+  corridas: runs/resnet # runs/resnet/{dataset}/resnet18_s0 (no versionado)
+  tabla: results/tables/resnet_resultados.csv
+
+# Entrenamiento: los mismos hiperparámetros de D2 (configs/train.yaml), salvo lo indicado.
+entrenamiento:
+  semilla: 0
+  epochs: 300
+  patience: 50 # parada temprana como el maestro (D2): la arquitectura es nueva y 300 épocas pueden sobrar
+  imgsz: 640
+  batch: 8
+  nbs: 64
+  optimizer: SGD
+  lr0: 0.01
+  lrf: 0.01
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3
+  cos_lr: false
+  amp: true
+  deterministic: true
+  workers: 4 # en Windows dentro de Jupyter, si el DataLoader se cuelga, usar 0
+  cache: false # cache='disk' escribiría ~20 GB de .npy junto a las imágenes
+  # Aumentación por defecto de Ultralytics (igual que D2)
+  mosaic: 1.0
+  close_mosaic: 10
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  translate: 0.1
+  scale: 0.5
+  fliplr: 0.5
+  mixup: 0.0
+
+# Evaluación en prueba con el protocolo D6 (configs/eval.yaml)
+evaluacion:
+  split: test
+  imgsz: 640
+  batch: 1
+  conf: 0.001
+  iou: 0.7
+  rect: false
